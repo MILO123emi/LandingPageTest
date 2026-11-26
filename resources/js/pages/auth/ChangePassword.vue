@@ -7,7 +7,9 @@ import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { logout } from '@/routes';
+import { authRoutes, linkFor } from '@/lib/authRoutes';
+
+const routes = authRoutes();
 
 defineOptions({
     layout: {
@@ -34,5 +36,5 @@ defineProps<{ passwordRules: string }>();
         </div>
         <Button class="mt-4 w-full" :disabled="processing"><Spinner v-if="processing" />Guardar y entrar</Button>
     </Form>
-    <TextLink :href="logout()" method="post" as="button" class="mt-6">Salir</TextLink>
+    <TextLink :href="linkFor(routes.logout, 'post')" method="post" as="button" class="mt-6">Salir</TextLink>
 </template>

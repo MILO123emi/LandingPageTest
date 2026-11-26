@@ -5,7 +5,9 @@ import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { store } from '@/routes/password/confirm';
+import { authRoutes, formFor } from '@/lib/authRoutes';
+
+const routes = authRoutes();
 
 defineOptions({
     layout: {
@@ -20,7 +22,7 @@ defineOptions({
     <Head title="Confirmá tu contraseña" />
 
     <Form
-        v-bind="store.form()"
+        v-bind="formFor(routes.confirmStore)"
         reset-on-success
         v-slot="{ errors, processing }"
     >

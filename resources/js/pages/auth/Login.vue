@@ -8,8 +8,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { store } from '@/routes/login';
-import { create as recoverPassword } from '@/routes/password/recovery';
+import { authRoutes, formFor } from '@/lib/authRoutes';
+
+const routes = authRoutes();
 
 defineOptions({
     layout: {
@@ -34,7 +35,7 @@ defineProps<{
     </div>
 
     <Form
-        v-bind="store.form()"
+        v-bind="formFor(routes.loginStore)"
         :reset-on-success="['password']"
         v-slot="{ errors, processing }"
         class="flex flex-col gap-6"
@@ -59,7 +60,7 @@ defineProps<{
                 <div class="flex items-center justify-between">
                     <Label for="password">Contraseña</Label>
                     <TextLink
-                        :href="recoverPassword()"
+                        :href="routes.recoveryCreate"
                         class="text-sm"
                         :tabindex="5"
                     >

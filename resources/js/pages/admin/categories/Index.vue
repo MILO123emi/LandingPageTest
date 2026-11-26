@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { dashboard } from '@/routes';
+import dashboard from '@/actions/App/Http/Controllers/Admin/AdminHomeController';
 import { index as categoriesIndex } from '@/routes/admin/categories';
 import type { AdminSite } from '@/types/site';
 

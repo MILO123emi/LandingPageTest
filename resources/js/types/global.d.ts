@@ -1,3 +1,4 @@
+import type { AuthRoutes } from '@/lib/authRoutes';
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
 import type { AdminSite } from '@/types/site';
@@ -23,6 +24,7 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             adminSites: AdminSite[];
             currentSite: AdminSite | null;
+            authRoutes: AuthRoutes;
             [key: string]: unknown;
         };
     }

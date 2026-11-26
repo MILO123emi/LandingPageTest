@@ -16,7 +16,7 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import dashboard from '@/actions/App/Http/Controllers/Admin/AdminHomeController';
 
 const page = usePage();
 const adminSites = computed(() => page.props.adminSites);

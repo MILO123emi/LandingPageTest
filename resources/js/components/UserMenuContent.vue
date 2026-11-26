@@ -8,9 +8,11 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
-import { logout } from '@/routes';
+import { authRoutes, linkFor } from '@/lib/authRoutes';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
+
+const routes = authRoutes();
 
 type Props = {
     user: User;
@@ -42,7 +44,7 @@ defineProps<Props>();
     <DropdownMenuItem :as-child="true">
         <Link
             class="block w-full cursor-pointer"
-            :href="logout()"
+            :href="linkFor(routes.logout, 'post')"
             @click="handleLogout"
             as="button"
             data-test="logout-button"

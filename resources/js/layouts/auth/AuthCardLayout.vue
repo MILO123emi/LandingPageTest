@@ -8,7 +8,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { home } from '@/routes';
+import home from '@/actions/App/Http/Controllers/HomeController';
 
 defineProps<{
     title?: string;

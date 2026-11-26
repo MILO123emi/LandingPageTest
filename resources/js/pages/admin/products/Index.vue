@@ -7,7 +7,7 @@ import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { dashboard } from '@/routes';
+import dashboard from '@/actions/App/Http/Controllers/Admin/AdminHomeController';
 import { create as productsCreate, index as productsIndex } from '@/routes/admin/products';
 import { index as categoriesIndex } from '@/routes/admin/categories';
 import type { AdminSite } from '@/types/site';

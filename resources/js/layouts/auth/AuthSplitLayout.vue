@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
-import { home } from '@/routes';
+import home from '@/actions/App/Http/Controllers/HomeController';
 
 const page = usePage();
 const name = page.props.name;

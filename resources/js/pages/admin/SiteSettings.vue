@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { dashboard } from '@/routes';
+import dashboard from '@/actions/App/Http/Controllers/Admin/AdminHomeController';
 import { edit as settingsEdit } from '@/routes/admin/settings';
 import { publish } from '@/routes/admin/sites';
 import type { AdminSite } from '@/types/site';

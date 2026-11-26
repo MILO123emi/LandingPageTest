@@ -15,7 +15,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import dashboard from '@/actions/App/Http/Controllers/Admin/AdminHomeController';
 import { index as categoriesIndex } from '@/routes/admin/categories';
 import { index as productsIndex } from '@/routes/admin/products';
 import { edit as settingsEdit } from '@/routes/admin/settings';
