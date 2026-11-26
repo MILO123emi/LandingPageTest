@@ -15,7 +15,22 @@
                 $banded = ! in_array($section->type, [\App\Enums\SectionType::Hero, \App\Enums\SectionType::Slogan], true);
                 $alt = $banded && $band++ % 2 === 1;
             @endphp
-            @include('site.sections.'.$section->type->value)
+            @if ($editing)
+                {{-- Edit mode only: a layout-neutral wrapper the editor hangs the section label on. --}}
+                <div {{ \App\Support\HtmlAttributes::render([
+                    'class' => 'vx-section',
+                    'data-section' => $section->id,
+                    'data-section-label' => $section->type->label(),
+                    'data-section-fixed' => $section->type->isFixed() ? '1' : '0',
+                    'data-section-hidden' => $section->is_visible ? '0' : '1',
+                    'data-section-variants' => json_encode(\App\Support\Editor\SectionLists::variants($section->type)),
+                    'data-section-variant' => \App\Support\Editor\SectionLists::variant($section->type, $content) ?? '',
+                ]) }}>
+                    @include('site.sections.'.$section->type->value)
+                </div>
+            @else
+                @include('site.sections.'.$section->type->value)
+            @endif
         @endforeach
     </main>
 

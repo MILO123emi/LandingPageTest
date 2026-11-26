@@ -6,6 +6,7 @@ use App\Models\Media;
 use App\Models\Section;
 use App\Models\Site;
 use App\Support\Editor\SectionFields;
+use App\Support\Editor\SectionLists;
 use App\Support\Icons;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,7 +33,7 @@ class SectionFieldRequest extends FormRequest
         return $this->section ??= Section::query()->findOrFail((int) $this->route('section'));
     }
 
-    /** @return array{label: string, max: int, multiline?: bool, required?: bool, kind?: 'text'|'media'|'icon'}|null */
+    /** @return array{label: string, max: int, multiline?: bool, required?: bool, kind?: 'text'|'media'|'icon'|'choice'}|null */
     private function spec(): ?array
     {
         $field = $this->input('field');
@@ -74,6 +75,7 @@ class SectionFieldRequest extends FormRequest
                 }
             }],
             'icon' => ['required', 'string', Rule::in(array_keys(Icons::SET))],
+            'choice' => ['required', 'string', Rule::in(array_keys(SectionLists::variants($this->section()->type)['options'] ?? []))],
             default => [($spec['required'] ?? false) ? 'required' : 'nullable', 'string', 'max:'.($spec['max'] ?? 0)],
         };
 
@@ -91,7 +93,7 @@ class SectionFieldRequest extends FormRequest
             'value.required' => 'Este texto no puede quedar vacío.',
             'value.max' => 'Usá :max letras como máximo.',
             'value.integer' => 'Elegí una foto de la biblioteca.',
-            'value.in' => 'Elegí uno de los íconos de la lista.',
+            'value.in' => 'Elegí una de las opciones de la lista.',
         ];
     }
 

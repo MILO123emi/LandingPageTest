@@ -14,9 +14,17 @@ final class DraftSummary
     /** @return array{count: int, changes: list<string>} */
     public static function for(Site $site): array
     {
-        $changes = array_values(array_unique(Section::query()->drafted()->orderBy('position')->orderBy('id')->get()
+        $drafted = Section::query()->drafted()->orderBy('position')->orderBy('id')->get();
+
+        // Moving one section shifts the others: that reads as one change, "the order".
+        $changes = array_values(array_unique($drafted
+            ->filter(fn (Section $section): bool => $section->draft_content !== null || $section->draft_is_visible !== null)
             ->map(fn (Section $section): string => $section->type->label())
             ->all()));
+
+        if ($drafted->contains(fn (Section $section): bool => $section->draft_position !== null)) {
+            $changes[] = 'Orden de las secciones';
+        }
 
         if ($site->draft_settings !== null) {
             $changes[] = 'Datos de contacto y ajustes';

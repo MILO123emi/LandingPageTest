@@ -12,7 +12,7 @@ use App\Models\Section;
  * Photo fields (`kind` media) hold a media id of the same site; icon fields hold a key of
  * App\Support\Icons. Every other field is plain text.
  *
- * @phpstan-type FieldSpec array{label: string, max: int, multiline?: bool, required?: bool, kind?: 'text'|'media'|'icon'}
+ * @phpstan-type FieldSpec array{label: string, max: int, multiline?: bool, required?: bool, kind?: 'text'|'media'|'icon'|'choice'}
  */
 final class SectionFields
 {
@@ -40,6 +40,8 @@ final class SectionFields
             'title' => ['label' => 'Título', 'max' => 60, 'required' => true],
             'steps.*.title' => ['label' => 'Paso', 'max' => 40, 'required' => true],
             'steps.*.body' => ['label' => 'Detalle del paso', 'max' => 140],
+            'steps.*.icon' => ['label' => 'Ícono del paso', 'max' => 0, 'kind' => 'icon', 'required' => true],
+            'variant' => ['label' => 'Diseño', 'max' => 0, 'kind' => 'choice', 'required' => true],
         ],
         'featured_products' => [
             'title' => ['label' => 'Título', 'max' => 60, 'required' => true],

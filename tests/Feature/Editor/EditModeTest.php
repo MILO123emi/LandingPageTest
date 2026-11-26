@@ -46,12 +46,14 @@ test('the owner edits the draft, with editable fields and no caching', function 
     expect($response->headers->get('Cache-Control'))->toContain('no-store');
 });
 
-test('drafted section order and visibility show only in edit mode', function () {
+test('a section hidden in the draft still shows for customers, dimmed for the owner', function () {
     Section::factory()->for($this->site)->type(SectionType::About, ['title' => 'Sobre nosotros'])
         ->create(['position' => 2, 'draft_is_visible' => false]);
 
     $this->get('/demo-editar')->assertSee('Sobre nosotros');
-    $this->actingAs($this->owner)->get('/demo-editar?edit=1')->assertDontSee('Sobre nosotros');
+    // In edit mode it stays, dimmed, so the owner can show it again.
+    $this->actingAs($this->owner)->get('/demo-editar?edit=1')
+        ->assertSee('Sobre nosotros')->assertSee('data-section-hidden="1"', false);
 });
 
 test('the owner sees the floating bar with her sites only', function () {

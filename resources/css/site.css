@@ -303,3 +303,7 @@ p { margin: 0; text-wrap: pretty; }
 .pdp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .related { margin-top: clamp(72px, 10vw, 120px); }
 .related h2 { font-size: clamp(1.6rem, 3vw, 2.4rem); margin-bottom: clamp(24px, 4vw, 40px); }
+
+/* "Cómo funciona" with icons instead of numbers (variant chosen by the owner). */
+.steps-icons li::before { content: none; }
+.steps-icons .step-icon { width: 56px; height: 56px; padding: 13px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }

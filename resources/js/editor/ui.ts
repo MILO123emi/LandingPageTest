@@ -46,6 +46,9 @@ export const ICONS = {
     more: 'M5 12h.01M12 12h.01M19 12h.01',
     close: 'M6 6l12 12M18 6 6 18',
     pencil: 'M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4',
+    up: 'M12 19V5M6 11l6-6 6 6',
+    down: 'M12 5v14M6 13l6 6 6-6',
+    plus: 'M12 5v14M5 12h14',
     camera: 'M4 8h3l2-3h6l2 3h3v11H4V8Zm8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
 };
 

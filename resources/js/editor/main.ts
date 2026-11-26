@@ -1,6 +1,7 @@
 // In-place editor of a landing (`/{tienda}?edit=1`). Loaded only for an owner with the
 // manage permission: the page is rendered from the draft and editable texts carry data-edit.
 import { initMedia } from './media';
+import { initSections } from './sections';
 import { Saver, request } from './saver';
 import type { SaveStatus } from './saver';
 import {
@@ -153,20 +154,26 @@ function start(config: EditorConfig): void {
     counter.setAttribute('aria-hidden', 'true');
     document.body.append(counter);
 
-    document.querySelectorAll<HTMLElement>('[data-edit]').forEach((field) => {
-        const key = field.dataset.edit ?? '';
-        fields.set(key, field);
-        saver.know(key, field.dataset.editValue ?? '');
-        field.setAttribute('role', 'textbox');
-        field.setAttribute('aria-label', field.dataset.editLabel ?? 'Texto');
+    const bindTexts = (root: ParentNode): void =>
+        root.querySelectorAll<HTMLElement>('[data-edit]').forEach((field) => {
+            const key = field.dataset.edit ?? '';
+            fields.set(key, field);
+            saver.know(key, field.dataset.editValue ?? '');
+            field.setAttribute('role', 'textbox');
+            field.setAttribute(
+                'aria-label',
+                field.dataset.editLabel ?? 'Texto',
+            );
 
-        if (field.dataset.editMultiline !== undefined) {
-            field.setAttribute('aria-multiline', 'true');
-        }
+            if (field.dataset.editMultiline !== undefined) {
+                field.setAttribute('aria-multiline', 'true');
+            }
 
-        setEditable(field, true);
-        bindField(field, key);
-    });
+            setEditable(field, true);
+            bindField(field, key);
+        });
+
+    bindTexts(document);
 
     function setEditable(field: HTMLElement, on: boolean): void {
         if (!on) {
@@ -419,7 +426,17 @@ function start(config: EditorConfig): void {
         field.removeAttribute('aria-describedby');
     }
 
-    initMedia(config, saver);
+    const media = initMedia(config, saver);
+    initSections(config, saver, media, {
+        bind: (root) => {
+            bindTexts(root);
+            media.bind(root);
+        },
+        state: (next) => {
+            state = next;
+            renderStatus();
+        },
+    });
 
     // ---- Links: the page stays put while editing ----------------------------------
     let linkHintAt = 0;

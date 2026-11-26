@@ -46,6 +46,15 @@ export class Saver {
         return this.pending.get(key)?.value ?? this.confirmed.get(key) ?? '';
     }
 
+    /** Drops what is known about a section, before it is rendered again from the server. */
+    forgetSection(sectionId: string): void {
+        for (const key of this.confirmed.keys()) {
+            if (key.startsWith(`${sectionId}:`) && !this.pending.has(key)) {
+                this.confirmed.delete(key);
+            }
+        }
+    }
+
     hasPending(): boolean {
         return this.pending.size > 0 || this.busy;
     }

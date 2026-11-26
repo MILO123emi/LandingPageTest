@@ -4,11 +4,18 @@ import type { Saver } from './saver';
 import type { EditorConfig } from './types';
 import { ICONS, el, icon, openSheet, toast } from './ui';
 
-type Photo = { id: number; url: string; alt: string };
-
 const MAX_SIDE = 2400;
 
-export function initMedia(config: EditorConfig, saver: Saver): void {
+export type Photo = { id: number; url: string; alt: string };
+
+export type MediaTools = {
+    /** Wires photos and icons inside `root` (the page, or a section just re-rendered). */
+    bind: (root: ParentNode) => void;
+    /** Opens "Cambiar foto" and resolves with the chosen photo, or null if closed. */
+    pickPhoto: (label: string) => Promise<Photo | null>;
+};
+
+export function initMedia(config: EditorConfig, saver: Saver): MediaTools {
     let library: Photo[] | null = null;
     const previewing = (): boolean =>
         document.body.classList.contains('vx-preview');
@@ -18,42 +25,56 @@ export function initMedia(config: EditorConfig, saver: Saver): void {
         );
 
     // ---- Photos -----------------------------------------------------------------
-    document
-        .querySelectorAll<HTMLElement>('[data-edit-media]')
-        .forEach((target) => {
-            const key = target.dataset.editMedia ?? '';
-            const label = target.dataset.editLabel ?? 'Foto';
-            saver.know(key, target.dataset.editValue ?? '');
+    const bindPhotos = (root: ParentNode): void =>
+        root
+            .querySelectorAll<HTMLElement>('[data-edit-media]')
+            .forEach((target) => {
+                const key = target.dataset.editMedia ?? '';
+                const label = target.dataset.editLabel ?? 'Foto';
+                saver.know(key, target.dataset.editValue ?? '');
 
-            // The cover photo sits behind the title, so its button goes on the section.
-            const host =
-                target.closest<HTMLElement>('.hero') ?? target.parentElement;
+                // The cover photo sits behind the title, so its button goes on the section.
+                const host =
+                    target.closest<HTMLElement>('.hero') ??
+                    target.parentElement;
 
-            if (!host) {
-                return;
-            }
+                if (!host) {
+                    return;
+                }
 
-            host.classList.add('vx-photo-host');
-            const button = el(
-                'button',
-                { class: 'vx-ui vx-photo-btn', type: 'button' },
-                icon(ICONS.camera),
-                el('span', {}, 'Cambiar foto'),
-            );
-            button.setAttribute('aria-label', `Cambiar ${label.toLowerCase()}`);
-            button.addEventListener('click', () => openPhotos(key, label));
-            host.append(button);
+                host.classList.add('vx-photo-host');
+                const button = el(
+                    'button',
+                    { class: 'vx-ui vx-photo-btn', type: 'button' },
+                    icon(ICONS.camera),
+                    el('span', {}, 'Cambiar foto'),
+                );
+                button.setAttribute(
+                    'aria-label',
+                    `Cambiar ${label.toLowerCase()}`,
+                );
+                button.addEventListener('click', () => changePhoto(key, label));
+                host.append(button);
 
-            if (!target.closest('.hero')) {
-                target.addEventListener('click', () => {
-                    if (!previewing()) {
-                        openPhotos(key, label);
-                    }
-                });
-            }
-        });
+                if (!target.closest('.hero')) {
+                    target.addEventListener('click', () => {
+                        if (!previewing()) {
+                            changePhoto(key, label);
+                        }
+                    });
+                }
+            });
 
-    function openPhotos(key: string, label: string): void {
+    function changePhoto(key: string, label: string): void {
+        openPhotos(label, saver.current(key), (photo) => apply(key, photo));
+    }
+
+    function openPhotos(
+        label: string,
+        current: string,
+        onChoose: (photo: Photo) => void,
+        onClose?: () => void,
+    ): void {
         const error = el('p', { class: 'vx-error', role: 'alert' });
         const file = el('input', {
             type: 'file',
@@ -129,9 +150,10 @@ export function initMedia(config: EditorConfig, saver: Saver): void {
             file.value = '';
         };
 
-        sheet.dialog.addEventListener('close', () =>
-            URL.revokeObjectURL(previewUrl),
-        );
+        sheet.dialog.addEventListener('close', () => {
+            URL.revokeObjectURL(previewUrl);
+            onClose?.();
+        });
         upload.addEventListener('click', () => file.click());
         other.addEventListener('click', () => {
             reset();
@@ -173,7 +195,7 @@ export function initMedia(config: EditorConfig, saver: Saver): void {
                     alt.value.trim(),
                 );
                 library = [photo, ...(library ?? [])];
-                apply(key, photo);
+                onChoose(photo);
                 sheet.close();
                 toast('Foto cambiada. Tus clientes la ven cuando publiques.');
             } catch (failure) {
@@ -187,7 +209,6 @@ export function initMedia(config: EditorConfig, saver: Saver): void {
             }
         });
 
-        const current = saver.current(key);
         const renderLibrary = (): void => {
             grid.replaceChildren();
 
@@ -215,7 +236,7 @@ export function initMedia(config: EditorConfig, saver: Saver): void {
                     }),
                 );
                 item.addEventListener('click', () => {
-                    apply(key, photo);
+                    onChoose(photo);
                     sheet.close();
                 });
                 grid.append(item);
@@ -285,7 +306,7 @@ export function initMedia(config: EditorConfig, saver: Saver): void {
         if (!target.closest('.hero')) {
             image.addEventListener('click', () => {
                 if (!previewing()) {
-                    openPhotos(key, target.dataset.editLabel ?? 'Foto');
+                    changePhoto(key, target.dataset.editLabel ?? 'Foto');
                 }
             });
         }
@@ -298,32 +319,33 @@ export function initMedia(config: EditorConfig, saver: Saver): void {
         'vx-icons',
     ) as HTMLTemplateElement | null;
 
-    document
-        .querySelectorAll<SVGSVGElement>('[data-edit-icon]')
-        .forEach((svg) => {
-            const key = svg.dataset.editIcon ?? '';
-            saver.know(key, svg.dataset.editValue ?? '');
-            svg.removeAttribute('aria-hidden');
-            svg.setAttribute('role', 'button');
-            svg.setAttribute('tabindex', '0');
-            svg.setAttribute(
-                'aria-label',
-                `Cambiar ${(svg.dataset.editLabel ?? 'ícono').toLowerCase()}`,
-            );
+    const bindIcons = (root: ParentNode): void =>
+        root
+            .querySelectorAll<SVGSVGElement>('[data-edit-icon]')
+            .forEach((svg) => {
+                const key = svg.dataset.editIcon ?? '';
+                saver.know(key, svg.dataset.editValue ?? '');
+                svg.removeAttribute('aria-hidden');
+                svg.setAttribute('role', 'button');
+                svg.setAttribute('tabindex', '0');
+                svg.setAttribute(
+                    'aria-label',
+                    `Cambiar ${(svg.dataset.editLabel ?? 'ícono').toLowerCase()}`,
+                );
 
-            const open = (): void => {
-                if (!previewing() && choices) {
-                    openIcons(svg, key);
-                }
-            };
-            svg.addEventListener('click', open);
-            svg.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    open();
-                }
+                const open = (): void => {
+                    if (!previewing() && choices) {
+                        openIcons(svg, key);
+                    }
+                };
+                svg.addEventListener('click', open);
+                svg.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        open();
+                    }
+                });
             });
-        });
 
     function openIcons(svg: SVGSVGElement, key: string): void {
         const grid = el('div', { class: 'vx-icons' });
@@ -359,6 +381,28 @@ export function initMedia(config: EditorConfig, saver: Saver): void {
             },
         );
     }
+
+    bindPhotos(document);
+    bindIcons(document);
+
+    return {
+        bind: (root) => {
+            bindPhotos(root);
+            bindIcons(root);
+        },
+        pickPhoto: (label) =>
+            new Promise((resolve) => {
+                let chosen: Photo | null = null;
+                openPhotos(
+                    label,
+                    '',
+                    (photo) => {
+                        chosen = photo;
+                    },
+                    () => resolve(chosen),
+                );
+            }),
+    };
 }
 
 /**

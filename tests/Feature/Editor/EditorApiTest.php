@@ -51,7 +51,7 @@ test('fields outside the schema or items that do not exist are rejected', functi
     saveField($this->steps, $field, 'Hola')->assertUnprocessable()->assertJsonValidationErrors('field');
 
     expect($this->steps->fresh()->draft_content)->toBeNull();
-})->with(['steps.5.title', 'steps.0.icon', 'background_media_id', 'subtitle', 'steps..title', '../title']);
+})->with(['steps.5.title', 'steps.0.price', 'background_media_id', 'subtitle', 'steps..title', '../title']);
 
 test('the per-type limits and required fields are enforced', function () {
     saveField($this->hero, 'title', str_repeat('a', 61), 'Bienvenidos')

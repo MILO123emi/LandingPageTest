@@ -46,6 +46,13 @@ Route::middleware(['auth', 'password.changed'])->prefix('admin')->group(function
                 ->whereNumber('section')
                 ->middleware('throttle:120,1')
                 ->name('sections.update');
+            Route::patch('secciones/orden', [EditorController::class, 'reorder'])->middleware('throttle:60,1')->name('sections.order');
+            Route::patch('secciones/{section}/visible', [EditorController::class, 'visibility'])
+                ->whereNumber('section')->middleware('throttle:60,1')->name('sections.visibility');
+            Route::post('secciones/{section}/items', [EditorController::class, 'addItem'])
+                ->whereNumber('section')->middleware('throttle:60,1')->name('sections.items.store');
+            Route::delete('secciones/{section}/items', [EditorController::class, 'removeItem'])
+                ->whereNumber('section')->middleware('throttle:60,1')->name('sections.items.destroy');
             Route::get('fotos', [EditorController::class, 'media'])->name('media');
             Route::post('fotos', [EditorController::class, 'upload'])->middleware('throttle:20,1')->name('media.store');
             Route::post('publicar', [EditorController::class, 'publish'])->middleware('throttle:10,1')->name('publish');

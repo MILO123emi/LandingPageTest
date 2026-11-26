@@ -19,7 +19,9 @@ final class SaveSectionField
             $current = data_get($draft, $field);
             $current = is_scalar($current) ? (string) $current : '';
 
-            if ($current !== $previous && $current !== (string) $value) {
+            // An empty value loses nothing when overwritten (a default the page showed, such
+            // as the "numbers" layout), so only a different non-empty value is a conflict.
+            if ($current !== '' && $current !== $previous && $current !== (string) $value) {
                 return false;
             }
 

@@ -21,10 +21,10 @@
             <div>
                 <dt>Horario</dt>
                 <dd>
-                    @if ($hours !== [])
-                        <ul class="hours">
+                    @if ($hours !== [] || $editing)
+                        <ul class="hours" {{ \App\Support\Editor\SectionLists::listAttributes($section, 'hours') }}>
                             @foreach ($hours as $row)
-                                <li><span><x-site.text :value="$row['days'] ?? ''" :section="$section" :field="'hours.'.$loop->index.'.days'" /></span> · <x-site.text :value="$row['time'] ?? ''" :section="$section" :field="'hours.'.$loop->index.'.time'" /></li>
+                                <li @if ($editing) data-edit-item="{{ $loop->index }}" @endif><span><x-site.text :value="$row['days'] ?? ''" :section="$section" :field="'hours.'.$loop->index.'.days'" /></span> · <x-site.text :value="$row['time'] ?? ''" :section="$section" :field="'hours.'.$loop->index.'.time'" /></li>
                             @endforeach
                         </ul>
                     @else

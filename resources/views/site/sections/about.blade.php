@@ -8,10 +8,10 @@
             @if (! empty($content['body']) || $editing)
                 <p class="lead"><x-site.text :value="$content['body'] ?? ''" :section="$section" field="body" /></p>
             @endif
-            @if (! empty($content['highlights']))
-                <ul class="highlights">
-                    @foreach (array_slice((array) $content['highlights'], 0, 3) as $highlight)
-                        <li><x-site.icon :name="$highlight['icon'] ?? null" :section="$section" :field="'highlights.'.$loop->index.'.icon'" /><x-site.text :value="$highlight['text'] ?? ''" :section="$section" :field="'highlights.'.$loop->index.'.text'" /></li>
+            @if (! empty($content['highlights']) || $editing)
+                <ul class="highlights" {{ \App\Support\Editor\SectionLists::listAttributes($section, 'highlights') }}>
+                    @foreach (array_slice((array) ($content['highlights'] ?? []), 0, 3) as $highlight)
+                        <li @if ($editing) data-edit-item="{{ $loop->index }}" @endif><x-site.icon :name="$highlight['icon'] ?? null" :section="$section" :field="'highlights.'.$loop->index.'.icon'" /><x-site.text :value="$highlight['text'] ?? ''" :section="$section" :field="'highlights.'.$loop->index.'.text'" /></li>
                     @endforeach
                 </ul>
             @endif

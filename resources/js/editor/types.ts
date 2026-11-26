@@ -11,6 +11,9 @@ export type EditorConfig = {
         publish: string;
         discard: string;
         media: string;
+        order: string;
+        visibility: string;
+        items: string;
     };
     state: DraftState;
 };

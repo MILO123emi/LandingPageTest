@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Sites\DiscardSiteDraft;
+use App\Actions\Sites\EditSectionDraft;
 use App\Actions\Sites\PublishSite;
 use App\Actions\Sites\SaveSectionField;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\EditorPhotoRequest;
 use App\Http\Requests\Admin\SectionFieldRequest;
+use App\Http\Requests\Admin\SectionItemRequest;
+use App\Http\Requests\Admin\SectionOrderRequest;
+use App\Http\Requests\Admin\SectionVisibilityRequest;
 use App\Models\Media;
 use App\Models\Site;
 use App\Support\Editor\DraftSummary;
@@ -32,6 +36,42 @@ class EditorController extends Controller
         }
 
         return response()->json(['value' => $request->value(), 'state' => DraftSummary::for($site)]);
+    }
+
+    public function addItem(SectionItemRequest $request, Site $site): JsonResponse
+    {
+        $extra = $request->filled('media_id') ? ['media_id' => $request->integer('media_id')] : [];
+
+        if (! EditSectionDraft::addItem($request->section(), $request->list(), $extra)) {
+            return response()->json(['message' => 'Ya llegaste al máximo de esta lista.'], 422);
+        }
+
+        return response()->json(['state' => DraftSummary::for($site)]);
+    }
+
+    public function removeItem(SectionItemRequest $request, Site $site): JsonResponse
+    {
+        if (! EditSectionDraft::removeItem($request->section(), $request->list(), $request->integer('index'), $request->integer('count'))) {
+            return response()->json(['message' => 'Esta lista se cambió en otra pestaña o ya tiene el mínimo. Recargá para ver lo último.'], 409);
+        }
+
+        return response()->json(['state' => DraftSummary::for($site)]);
+    }
+
+    public function visibility(SectionVisibilityRequest $request, Site $site): JsonResponse
+    {
+        EditSectionDraft::setVisible($request->section(), $request->boolean('visible'));
+
+        return response()->json(['state' => DraftSummary::for($site)]);
+    }
+
+    public function reorder(SectionOrderRequest $request, Site $site): JsonResponse
+    {
+        if (! EditSectionDraft::reorder($request->ids())) {
+            return response()->json(['message' => 'Las secciones cambiaron en otra pestaña. Recargá para ver lo último.'], 409);
+        }
+
+        return response()->json(['state' => DraftSummary::for($site)]);
     }
 
     /** The site's photo library, newest first. */

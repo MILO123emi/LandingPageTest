@@ -32,6 +32,7 @@ final class SitePage
         public readonly Collection $featured,
         public readonly Collection $categories,
         public readonly array $tokens,
+        public readonly bool $editing = false,
     ) {}
 
     /** With `$draft`, the page shows the unpublished version (edit mode). */
@@ -57,12 +58,12 @@ final class SitePage
             ->merge($featured->pluck('media_id'))
             ->merge($categories->pluck('media_id'));
 
-        return new self($site, $sections, self::loadMedia($site, $mediaIds), $featured, $categories, ThemeTokens::for($site, $draft));
+        return new self($site, $sections, self::loadMedia($site, $mediaIds), $featured, $categories, ThemeTokens::for($site, $draft), $draft);
     }
 
     /**
-     * Visible sections with their drafts applied, in draft order. The models only carry the
-     * draft in memory for rendering: they are never saved.
+     * All sections with their drafts applied, in draft order; hidden ones stay so the owner
+     * can show them again. The models only carry the draft in memory: they are never saved.
      *
      * @return Collection<int, Section>
      */
@@ -74,7 +75,6 @@ final class SitePage
                 'position' => $section->draft_position ?? $section->position,
                 'is_visible' => $section->draft_is_visible ?? $section->is_visible,
             ]))
-            ->filter(fn (Section $section): bool => $section->is_visible)
             ->sortBy([['position', 'asc'], ['id', 'asc']])
             ->values();
     }
@@ -117,11 +117,18 @@ final class SitePage
     {
         return $this->sections->filter(fn (Section $section): bool => match ($section->type) {
             SectionType::Footer => false,
+            default => ($section->is_visible || $this->editing) && $this->hasContent($section),
+        })->values();
+    }
+
+    private function hasContent(Section $section): bool
+    {
+        return match ($section->type) {
             SectionType::FeaturedProducts => $this->featured->isNotEmpty(),
             SectionType::Categories => $this->categories->isNotEmpty(),
             SectionType::Gallery => ((array) ($section->content['items'] ?? [])) !== [],
             default => true,
-        })->values();
+        };
     }
 
     public function catalogUrl(?Category $category = null): ?string
@@ -155,7 +162,9 @@ final class SitePage
 
     public function has(SectionType $type): bool
     {
-        return $this->section($type) !== null;
+        $section = $this->section($type);
+
+        return $section !== null && $section->is_visible;
     }
 
     public function description(): string
