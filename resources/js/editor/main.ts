@@ -1,5 +1,6 @@
 // In-place editor of a landing (`/{tienda}?edit=1`). Loaded only for an owner with the
 // manage permission: the page is rendered from the draft and editable texts carry data-edit.
+import { initMedia } from './media';
 import { Saver, request } from './saver';
 import type { SaveStatus } from './saver';
 import {
@@ -417,6 +418,8 @@ function start(config: EditorConfig): void {
         field.removeAttribute('aria-invalid');
         field.removeAttribute('aria-describedby');
     }
+
+    initMedia(config, saver);
 
     // ---- Links: the page stays put while editing ----------------------------------
     let linkHintAt = 0;

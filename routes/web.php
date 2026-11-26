@@ -46,6 +46,8 @@ Route::middleware(['auth', 'password.changed'])->prefix('admin')->group(function
                 ->whereNumber('section')
                 ->middleware('throttle:120,1')
                 ->name('sections.update');
+            Route::get('fotos', [EditorController::class, 'media'])->name('media');
+            Route::post('fotos', [EditorController::class, 'upload'])->middleware('throttle:20,1')->name('media.store');
             Route::post('publicar', [EditorController::class, 'publish'])->middleware('throttle:10,1')->name('publish');
             Route::post('descartar', [EditorController::class, 'discard'])->middleware('throttle:10,1')->name('discard');
         });

@@ -19,6 +19,11 @@
     letter-spacing: 0;
 }
 
+.vx-ui[hidden],
+.vx-ui [hidden] {
+    display: none !important;
+}
+
 .vx-ui svg {
     width: 20px;
     height: 20px;
@@ -508,4 +513,241 @@ body.vx-preview {
     .vx-shake {
         animation: none;
     }
+}
+
+/* ---- Photos ----------------------------------------------------------------- */
+.vx-photo-host {
+    position: relative;
+}
+
+.hero.vx-photo-host {
+    position: relative;
+}
+
+.vx-photo-btn {
+    position: absolute;
+    z-index: 5;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.95);
+    color: var(--vx-ink);
+    font:
+        600 0.92rem/1 system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+    cursor: pointer;
+}
+
+.hero > .vx-photo-btn {
+    top: 88px;
+    right: 16px;
+}
+
+.vx-editing [data-edit-media] {
+    cursor: pointer;
+}
+
+.vx-editing .about-media [data-edit-media],
+.vx-editing .gallery [data-edit-media] {
+    outline: 2px dashed color-mix(in srgb, var(--vx) 45%, transparent);
+    outline-offset: -2px;
+}
+
+.vx-editing [data-edit-icon] {
+    cursor: pointer;
+    outline: 2px dashed color-mix(in srgb, var(--vx) 55%, transparent);
+    outline-offset: 2px;
+}
+
+.vx-editing [data-edit-icon]:focus-visible {
+    outline: 3px solid var(--vx);
+}
+
+.vx-preview .vx-photo-btn {
+    display: none !important;
+}
+
+.vx-preview [data-edit-media],
+.vx-preview [data-edit-icon] {
+    outline: none !important;
+    cursor: auto;
+}
+
+/* ---- Sheets: photo and icon pickers ----------------------------------------- */
+@media (min-width: 561px) {
+    .vx-dialog-wide {
+        width: min(100% - 24px, 620px);
+    }
+}
+
+.vx-dialog > p:first-of-type {
+    margin-top: -6px;
+}
+
+.vx-upload {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.vx-btn-block {
+    width: 100%;
+    min-height: 56px;
+    font-size: 1rem;
+}
+
+.vx-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.vx-pick {
+    display: grid;
+    gap: 8px;
+}
+
+.vx-pick[hidden] {
+    display: none;
+}
+
+.vx-pick-img {
+    width: 100%;
+    max-height: 40svh;
+    object-fit: contain;
+    border-radius: 14px;
+    background: var(--vx-soft);
+}
+
+.vx-label {
+    margin-top: 4px;
+    font-weight: 700;
+}
+
+#vx-alt {
+    min-height: 48px;
+    padding: 0 14px;
+    border: 1.5px solid var(--vx-line);
+    border-radius: 12px;
+    font:
+        400 1rem system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+}
+
+#vx-alt:focus {
+    outline: none;
+    border-color: var(--vx);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--vx) 18%, transparent);
+}
+
+.vx-dialog .vx-help {
+    font-size: 0.88rem;
+}
+
+.vx-dialog .vx-error {
+    color: #b3261e;
+    font-weight: 600;
+}
+
+.vx-dialog .vx-error:empty {
+    display: none;
+}
+
+.vx-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.vx-subtitle {
+    margin: 24px 0 8px;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.vx-lib {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+}
+
+.vx-lib-item {
+    aspect-ratio: 1;
+    padding: 0;
+    border: 3px solid transparent;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--vx-soft);
+    cursor: pointer;
+}
+
+.vx-lib-item:hover {
+    border-color: color-mix(in srgb, var(--vx) 50%, transparent);
+}
+
+.vx-lib-item[aria-pressed='true'] {
+    border-color: var(--vx);
+}
+
+.vx-lib-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.vx-icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 6px;
+    margin-top: 16px;
+}
+
+.vx-icon {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 6px;
+    min-height: 80px;
+    padding: 10px 4px;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    background: var(--vx-soft);
+    color: var(--vx-muted);
+    font:
+        600 0.8rem/1.2 system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    cursor: pointer;
+}
+
+.vx-icon:hover {
+    color: var(--vx-ink);
+}
+
+.vx-icon[aria-pressed='true'] {
+    border-color: var(--vx);
+    color: var(--vx-ink);
+    background: #eaf1ff;
+}
+
+.vx-icon svg {
+    width: 28px;
+    height: 28px;
+    color: var(--vx-ink);
 }

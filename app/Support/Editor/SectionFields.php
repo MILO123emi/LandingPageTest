@@ -9,7 +9,10 @@ use App\Models\Section;
  * The plain-text fields an owner can edit in place, per section type (PLAN §5).
  * List fields use `*` for the item index, for example `steps.*.title`.
  *
- * @phpstan-type FieldSpec array{label: string, max: int, multiline?: bool, required?: bool}
+ * Photo fields (`kind` media) hold a media id of the same site; icon fields hold a key of
+ * App\Support\Icons. Every other field is plain text.
+ *
+ * @phpstan-type FieldSpec array{label: string, max: int, multiline?: bool, required?: bool, kind?: 'text'|'media'|'icon'}
  */
 final class SectionFields
 {
@@ -17,6 +20,7 @@ final class SectionFields
     private const FIELDS = [
         'hero' => [
             'eyebrow' => ['label' => 'Texto pequeño', 'max' => 40],
+            'background_media_id' => ['label' => 'Foto de portada', 'max' => 0, 'kind' => 'media', 'required' => true],
             'title' => ['label' => 'Título', 'max' => 60, 'required' => true],
             'subtitle' => ['label' => 'Subtítulo', 'max' => 160],
             'cta_label' => ['label' => 'Botón', 'max' => 30, 'required' => true],
@@ -28,6 +32,8 @@ final class SectionFields
         'about' => [
             'title' => ['label' => 'Título', 'max' => 60, 'required' => true],
             'body' => ['label' => 'Texto', 'max' => 600, 'multiline' => true],
+            'media_id' => ['label' => 'Foto', 'max' => 0, 'kind' => 'media', 'required' => true],
+            'highlights.*.icon' => ['label' => 'Ícono del destacado', 'max' => 0, 'kind' => 'icon', 'required' => true],
             'highlights.*.text' => ['label' => 'Destacado', 'max' => 40, 'required' => true],
         ],
         'how_it_works' => [
@@ -46,6 +52,7 @@ final class SectionFields
         'gallery' => [
             'title' => ['label' => 'Título', 'max' => 60, 'required' => true],
             'items.*.caption' => ['label' => 'Pie de foto', 'max' => 80],
+            'items.*.media_id' => ['label' => 'Foto de la galería', 'max' => 0, 'kind' => 'media', 'required' => true],
         ],
         'location' => [
             'title' => ['label' => 'Título', 'max' => 60, 'required' => true],
@@ -97,12 +104,19 @@ final class SectionFields
         return is_array($list) && array_is_list($list) && is_array($list[(int) $parts[1]] ?? null);
     }
 
+    /** @param FieldSpec $spec */
+    public static function kind(array $spec): string
+    {
+        return $spec['kind'] ?? 'text';
+    }
+
     /**
-     * Attributes for an editable text, or null when the page is not in edit mode.
+     * Attributes for an editable piece, or null when the page is not in edit mode or the
+     * field is not of the expected kind.
      *
      * @return array{key: string, raw: string, label: string, max: int, multiline: bool, required: bool}|null
      */
-    public static function markup(?Section $section, ?string $field): ?array
+    public static function markup(?Section $section, ?string $field, string $kind = 'text'): ?array
     {
         if ($section === null || $field === null || ! app(EditMode::class)->active()) {
             return null;
@@ -110,7 +124,7 @@ final class SectionFields
 
         $spec = self::spec($section->type, $field);
 
-        if ($spec === null) {
+        if ($spec === null || self::kind($spec) !== $kind) {
             return null;
         }
 

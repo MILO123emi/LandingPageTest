@@ -6,10 +6,14 @@ use App\Actions\Sites\DiscardSiteDraft;
 use App\Actions\Sites\PublishSite;
 use App\Actions\Sites\SaveSectionField;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\EditorPhotoRequest;
 use App\Http\Requests\Admin\SectionFieldRequest;
+use App\Models\Media;
 use App\Models\Site;
 use App\Support\Editor\DraftSummary;
+use App\Support\MediaStore;
 use Illuminate\Http\JsonResponse;
+use RuntimeException;
 
 /** JSON endpoints of the in-place editor (`/{tienda}?edit=1`). Everything goes to the draft. */
 class EditorController extends Controller
@@ -21,13 +25,38 @@ class EditorController extends Controller
 
     public function update(SectionFieldRequest $request, Site $site): JsonResponse
     {
-        $saved = SaveSectionField::handle($request->section(), $request->field(), $request->value(), $request->previous());
+        $saved = SaveSectionField::handle($request->section(), $request->field(), $request->storedValue(), $request->previous());
 
         if (! $saved) {
             return response()->json(['message' => 'Esto se cambió en otra pestaña. Recargá para ver lo último.'], 409);
         }
 
         return response()->json(['value' => $request->value(), 'state' => DraftSummary::for($site)]);
+    }
+
+    /** The site's photo library, newest first. */
+    public function media(Site $site): JsonResponse
+    {
+        $media = Media::query()->latest('id')->limit(60)->get();
+
+        return response()->json(['media' => $media->map(fn (Media $item): array => self::photo($item))->all()]);
+    }
+
+    public function upload(EditorPhotoRequest $request, Site $site): JsonResponse
+    {
+        try {
+            $media = MediaStore::store($site, $request->file('photo'), $request->string('alt')->trim()->toString());
+        } catch (RuntimeException $exception) {
+            return response()->json(['message' => $exception->getMessage(), 'errors' => ['photo' => [$exception->getMessage()]]], 422);
+        }
+
+        return response()->json(['media' => self::photo($media)], 201);
+    }
+
+    /** @return array{id: int, url: string, alt: string} */
+    private static function photo(Media $media): array
+    {
+        return ['id' => $media->id, 'url' => $media->url(), 'alt' => $media->alt];
     }
 
     public function publish(Site $site): JsonResponse

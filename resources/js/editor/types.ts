@@ -5,6 +5,12 @@ export type EditorConfig = {
     publicUrl: string;
     storageKey: string;
     csrf: string;
-    urls: { field: string; state: string; publish: string; discard: string };
+    urls: {
+        field: string;
+        state: string;
+        publish: string;
+        discard: string;
+        media: string;
+    };
     state: DraftState;
 };

@@ -46,6 +46,7 @@ export const ICONS = {
     more: 'M5 12h.01M12 12h.01M19 12h.01',
     close: 'M6 6l12 12M18 6 6 18',
     pencil: 'M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4',
+    camera: 'M4 8h3l2-3h6l2 3h3v11H4V8Zm8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
 };
 
 let toastTimer: number | undefined;
@@ -155,4 +156,46 @@ export function confirmDialog(options: {
         dialog.showModal();
         cancel.focus();
     });
+}
+
+/**
+ * A native modal sheet (bottom sheet on phones) with a close button. Focus goes back to
+ * what opened it when it closes.
+ */
+export function openSheet(options: {
+    title: string;
+    subtitle?: string;
+    content: Node[];
+    wide?: boolean;
+}): { dialog: HTMLDialogElement; close: () => void } {
+    const opener = document.activeElement as HTMLElement | null;
+    const titleId = `vx-sheet-${Date.now()}`;
+    const closeButton = el(
+        'button',
+        { class: 'vx-btn', type: 'button' },
+        'Cancelar',
+    );
+    const dialog = el(
+        'dialog',
+        {
+            class: options.wide
+                ? 'vx-ui vx-dialog vx-dialog-wide'
+                : 'vx-ui vx-dialog',
+            'aria-labelledby': titleId,
+        },
+        el('h2', { id: titleId }, options.title),
+        options.subtitle ? el('p', {}, options.subtitle) : null,
+        ...options.content,
+        el('div', { class: 'vx-dialog-actions' }, closeButton),
+    );
+
+    closeButton.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => {
+        dialog.remove();
+        opener?.focus();
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+
+    return { dialog, close: () => dialog.close() };
 }

@@ -37,6 +37,7 @@ class SiteController extends Controller
                         'field' => route('admin.editor.sections.update', [$site, '__ID__']),
                         'state' => route('admin.editor.state', $site),
                         'publish' => route('admin.editor.publish', $site),
+                        'media' => route('admin.editor.media', $site),
                         'discard' => route('admin.editor.discard', $site),
                     ],
                     'state' => DraftSummary::for($site),

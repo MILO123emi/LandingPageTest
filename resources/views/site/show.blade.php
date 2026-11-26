@@ -26,5 +26,10 @@
 
     @if ($editing)
         <script type="application/json" id="vx-config">@json($editor)</script>
+        <template id="vx-icons">
+            @foreach (\App\Support\Icons::SET as $key => $icon)
+                <button class="vx-icon" type="button" data-icon="{{ $key }}" aria-pressed="false"><x-site.icon :name="$key" /><span>{{ $icon['label'] }}</span></button>
+            @endforeach
+        </template>
     @endif
 </x-layouts.site>

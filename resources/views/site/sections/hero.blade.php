@@ -8,7 +8,7 @@
 @endphp
 <section class="hero">
     <div class="hero-media">
-        <x-site.img :media="$page->mediaFor($content['background_media_id'] ?? null)" :eager="true" sizes="100vw" />
+        <x-site.img :media="$page->mediaFor($content['background_media_id'] ?? null)" :eager="true" sizes="100vw" :section="$section" field="background_media_id" />
     </div>
     <div class="wrap">
         @if (! empty($content['eyebrow']) || $editing)

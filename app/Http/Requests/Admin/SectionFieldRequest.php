@@ -2,14 +2,17 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Media;
 use App\Models\Section;
 use App\Models\Site;
 use App\Support\Editor\SectionFields;
+use App\Support\Icons;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * One plain-text field of a section, saved from the in-place editor. The rules come from
+ * One field of a section (text, photo or icon), saved from the in-place editor. The rules come from
  * the section type's schema (SectionFields), so every type is validated by its own spec.
  */
 class SectionFieldRequest extends FormRequest
@@ -29,7 +32,7 @@ class SectionFieldRequest extends FormRequest
         return $this->section ??= Section::query()->findOrFail((int) $this->route('section'));
     }
 
-    /** @return array{label: string, max: int, multiline?: bool, required?: bool}|null */
+    /** @return array{label: string, max: int, multiline?: bool, required?: bool, kind?: 'text'|'media'|'icon'}|null */
     private function spec(): ?array
     {
         $field = $this->input('field');
@@ -41,7 +44,7 @@ class SectionFieldRequest extends FormRequest
     {
         $value = $this->input('value');
 
-        if (! is_string($value)) {
+        if (! is_string($value) || $this->kind() !== 'text') {
             return;
         }
 
@@ -63,10 +66,20 @@ class SectionFieldRequest extends FormRequest
     public function rules(): array
     {
         $spec = $this->spec();
+        $value = match ($this->kind()) {
+            // Only photos of this site: the BelongsToSite scope limits the lookup.
+            'media' => ['required', 'integer', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! Media::query()->whereKey((int) $value)->exists()) {
+                    $fail('Esa foto ya no está en la biblioteca.');
+                }
+            }],
+            'icon' => ['required', 'string', Rule::in(array_keys(Icons::SET))],
+            default => [($spec['required'] ?? false) ? 'required' : 'nullable', 'string', 'max:'.($spec['max'] ?? 0)],
+        };
 
         return [
             'field' => ['required', 'string'],
-            'value' => [($spec['required'] ?? false) ? 'required' : 'nullable', 'string', 'max:'.($spec['max'] ?? 0)],
+            'value' => $value,
             'previous' => ['nullable', 'string', 'max:5000'],
         ];
     }
@@ -77,6 +90,8 @@ class SectionFieldRequest extends FormRequest
         return [
             'value.required' => 'Este texto no puede quedar vacío.',
             'value.max' => 'Usá :max letras como máximo.',
+            'value.integer' => 'Elegí una foto de la biblioteca.',
+            'value.in' => 'Elegí uno de los íconos de la lista.',
         ];
     }
 
@@ -101,6 +116,19 @@ class SectionFieldRequest extends FormRequest
     public function value(): string
     {
         return $this->string('value')->toString();
+    }
+
+    /** The value as stored in the content JSON: photos keep a numeric id. */
+    public function storedValue(): string|int
+    {
+        return $this->kind() === 'media' ? $this->integer('value') : $this->value();
+    }
+
+    private function kind(): string
+    {
+        $spec = $this->spec();
+
+        return $spec === null ? 'text' : SectionFields::kind($spec);
     }
 
     public function previous(): string

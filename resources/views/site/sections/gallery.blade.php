@@ -4,7 +4,7 @@
         <div class="gallery reveal">
             @foreach (array_slice((array) ($content['items'] ?? []), 0, 9) as $item)
                 <figure>
-                    <x-site.img :media="$page->mediaFor($item['media_id'] ?? null)" sizes="(min-width: 760px) 400px, 50vw" />
+                    <x-site.img :media="$page->mediaFor($item['media_id'] ?? null)" sizes="(min-width: 760px) 400px, 50vw" :section="$section" :field="'items.'.$loop->index.'.media_id'" />
                     @if (! empty($item['caption']) || $editing)
                         <figcaption><x-site.text :value="$item['caption'] ?? ''" :section="$section" :field="'items.'.$loop->index.'.caption'" /></figcaption>
                     @endif
