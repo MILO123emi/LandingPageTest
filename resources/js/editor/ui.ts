@@ -1,0 +1,158 @@
+// Small DOM helpers for the editor: elements, toasts and native dialogs.
+
+type Attrs = Record<string, string | boolean | undefined>;
+
+export function el<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    attrs: Attrs = {},
+    ...children: (Node | string | null)[]
+): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+
+    for (const [name, value] of Object.entries(attrs)) {
+        if (value === undefined || value === false) {
+            continue;
+        }
+
+        if (name === 'class') {
+            node.className = String(value);
+        } else {
+            node.setAttribute(name, value === true ? '' : value);
+        }
+    }
+
+    children.forEach((child) => child !== null && node.append(child));
+
+    return node;
+}
+
+export function icon(path: string): SVGSVGElement {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const shape = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'path',
+    );
+    shape.setAttribute('d', path);
+    svg.append(shape);
+
+    return svg;
+}
+
+export const ICONS = {
+    eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+    send: 'M5 12h14M13 6l6 6-6 6',
+    more: 'M5 12h.01M12 12h.01M19 12h.01',
+    close: 'M6 6l12 12M18 6 6 18',
+    pencil: 'M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4',
+};
+
+let toastTimer: number | undefined;
+
+/** One toast at a time, announced by the polite live region it lives in. */
+export function toast(
+    message: string,
+    action?: { label: string; href?: string; onClick?: () => void },
+): void {
+    const region =
+        document.getElementById('vx-toast') ??
+        document.body.appendChild(
+            el('div', {
+                id: 'vx-toast',
+                class: 'vx-ui vx-toast',
+                role: 'status',
+                'aria-live': 'polite',
+            }),
+        );
+
+    region.replaceChildren(el('span', {}, message));
+
+    if (action) {
+        const button = action.href
+            ? el(
+                  'a',
+                  {
+                      class: 'vx-toast-action',
+                      href: action.href,
+                      target: '_blank',
+                      rel: 'noopener',
+                  },
+                  action.label,
+              )
+            : el(
+                  'button',
+                  { class: 'vx-toast-action', type: 'button' },
+                  action.label,
+              );
+
+        if (action.onClick) {
+            button.addEventListener('click', action.onClick);
+        }
+
+        region.append(button);
+    }
+
+    region.classList.add('in');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(
+        () => region.classList.remove('in'),
+        action ? 7000 : 4000,
+    );
+}
+
+/**
+ * A native modal dialog (bottom sheet on phones). Escape and the cancel button close it,
+ * and focus goes back to what opened it. Resolves true when the main button is used.
+ */
+export function confirmDialog(options: {
+    title: string;
+    body: (Node | string)[];
+    confirm: string;
+    cancel: string;
+    danger?: boolean;
+}): Promise<boolean> {
+    const opener = document.activeElement as HTMLElement | null;
+    const titleId = `vx-dialog-${Date.now()}`;
+    const cancel = el(
+        'button',
+        { class: 'vx-btn', type: 'button', value: 'cancel' },
+        options.cancel,
+    );
+    const confirm = el(
+        'button',
+        {
+            class: options.danger
+                ? 'vx-btn vx-btn-danger'
+                : 'vx-btn vx-btn-primary',
+            type: 'button',
+            value: 'ok',
+        },
+        options.confirm,
+    );
+    const dialog = el(
+        'dialog',
+        { class: 'vx-ui vx-dialog', 'aria-labelledby': titleId },
+        el('h2', { id: titleId }, options.title),
+        ...options.body,
+        el('div', { class: 'vx-dialog-actions' }, cancel, confirm),
+    );
+
+    document.body.append(dialog);
+
+    return new Promise((resolve) => {
+        let result = false;
+        cancel.addEventListener('click', () => dialog.close());
+        confirm.addEventListener('click', () => {
+            result = true;
+            dialog.close();
+        });
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            opener?.focus();
+            resolve(result);
+        });
+        dialog.showModal();
+        cancel.focus();
+    });
+}

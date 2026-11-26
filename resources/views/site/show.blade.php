@@ -19,5 +19,12 @@
         @endforeach
     </main>
 
-    @include('site.sections.footer', ['content' => $page->section(\App\Enums\SectionType::Footer)?->content ?? []])
+    @php
+        $footer = $page->section(\App\Enums\SectionType::Footer);
+    @endphp
+    @include('site.sections.footer', ['content' => $footer?->content ?? [], 'section' => $footer])
+
+    @if ($editing)
+        <script type="application/json" id="vx-config">@json($editor)</script>
+    @endif
 </x-layouts.site>

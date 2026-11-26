@@ -4,8 +4,8 @@
 <footer class="site-footer">
     <div class="wrap">
         <x-site.brand :site="$site" :logo="$logo" :href="$brandHref ?? '#inicio'" />
-        @if (! empty($content['tagline']))
-            <p><x-site.text :value="$content['tagline']" /></p>
+        @if (! empty($content['tagline']) || ($editing ?? false))
+            <p><x-site.text :value="$content['tagline'] ?? ''" :section="$section ?? null" field="tagline" /></p>
         @endif
         <nav aria-label="Pie de página">
             <a href="{{ route('home') }}">Todas las tiendas</a>

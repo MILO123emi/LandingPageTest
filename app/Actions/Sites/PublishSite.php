@@ -16,10 +16,7 @@ final class PublishSite
     {
         return $site->draft_settings !== null
             || $site->draft_theme !== null
-            || Section::query()->where(fn ($query) => $query
-                ->whereNotNull('draft_content')
-                ->orWhereNotNull('draft_position')
-                ->orWhereNotNull('draft_is_visible'))->exists();
+            || Section::query()->drafted()->exists();
     }
 
     public static function handle(Site $site): void

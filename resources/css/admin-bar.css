@@ -1,0 +1,228 @@
+/* Owner's floating bar (PLAN §6). Loaded only with a session. Own blue, never the store's colors. */
+.vxb {
+    --vxb: #0a66ff;
+    position: fixed;
+    z-index: 1000;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: calc(100% - 24px);
+    padding: 6px;
+    border-radius: 999px;
+    background: rgb(29 29 31 / 0.94);
+    color: #fff;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+    font:
+        600 0.95rem/1 system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    letter-spacing: 0;
+}
+
+@media (min-width: 700px) {
+    .vxb {
+        left: auto;
+        right: 16px;
+        transform: none;
+    }
+}
+
+body:has(> .vxb) {
+    padding-bottom: 88px;
+}
+
+.vxb :focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
+.vxb-link,
+.vxb-store {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.vxb-link:hover,
+.vxb-store:hover,
+.vxb-store[aria-expanded='true'] {
+    background: rgb(255 255 255 / 0.14);
+}
+
+.vxb-main {
+    background: var(--vxb);
+}
+
+.vxb-main:hover {
+    background: #0052d4;
+}
+
+.vxb-store {
+    padding-left: 10px;
+    padding-right: 14px;
+}
+
+.vxb-store img {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #fff;
+    flex: none;
+}
+
+.vxb-store svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+    transition: transform 0.2s ease;
+}
+
+.vxb-store[aria-expanded='false'] svg {
+    transform: rotate(180deg);
+}
+
+.vxb-name {
+    max-width: 16ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vxb-switch {
+    position: relative;
+}
+
+.vxb-menu {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 0;
+    width: max-content;
+    min-width: 260px;
+    max-width: calc(100vw - 24px);
+    display: grid;
+    gap: 2px;
+    padding: 8px;
+    border-radius: 18px;
+    background: #fff;
+    color: #1d1d1f;
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.22);
+}
+
+.vxb-menu[hidden] {
+    display: none;
+}
+
+.vxb-label {
+    margin: 4px 12px 6px;
+    color: #6e6e73;
+    font-size: 0.8rem;
+}
+
+.vxb-menu a,
+.vxb-menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.vxb-menu a:hover,
+.vxb-menu button:hover {
+    background: #f5f5f7;
+}
+
+.vxb-menu a[aria-current] {
+    background: #eaf1ff;
+    color: #0040a8;
+}
+
+.vxb-menu img,
+.vxb-initial {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #f5f5f7;
+    flex: none;
+}
+
+.vxb-initial {
+    display: grid;
+    place-items: center;
+    color: #424245;
+}
+
+.vxb-menu .vxb-portal {
+    margin-top: 4px;
+    border-top: 1px solid #e3e3e8;
+    border-radius: 0 0 12px 12px;
+    color: #424245;
+    font-weight: 500;
+}
+
+.vxb .vxb-menu :focus-visible {
+    outline-color: var(--vxb);
+}
+
+.vxb-narrow {
+    display: none !important;
+}
+
+/* Phones: only the store logo and "Editar" stay on the bar; Panel and Salir move to the menu. */
+@media (max-width: 559px) {
+    .vxb-wide {
+        display: none;
+    }
+
+    .vxb-narrow {
+        display: flex !important;
+    }
+
+    .vxb-store:has(img) .vxb-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vxb-store svg,
+    .vxb-link,
+    .vxb-store {
+        transition: none;
+    }
+}

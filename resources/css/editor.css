@@ -1,0 +1,511 @@
+/* In-place editor (`?edit=1`). Loaded only for an owner. Own blue, so the controls never
+   mix with the store's brand colors. Targets are 48 px (owners 50+, one hand, phone). */
+:root {
+    --vx: #0a66ff;
+    --vx-ink: #1d1d1f;
+    --vx-muted: #5f6368;
+    --vx-soft: #f5f5f7;
+    --vx-line: #e3e3e8;
+    --vx-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.vx-ui {
+    font:
+        500 15px/1.4 system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    color: var(--vx-ink);
+    letter-spacing: 0;
+}
+
+.vx-ui svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+}
+
+.vx-ui :focus-visible {
+    outline: 3px solid var(--vx);
+    outline-offset: 2px;
+}
+
+/* ---- Buttons ---------------------------------------------------------------- */
+.vx-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1.5px solid var(--vx-line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--vx-ink);
+    font:
+        600 0.95rem/1 system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background-color 0.15s var(--vx-ease),
+        transform 0.15s var(--vx-ease);
+}
+
+.vx-btn:hover {
+    background: var(--vx-soft);
+}
+
+.vx-btn:active {
+    transform: scale(0.97);
+}
+
+.vx-btn:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.vx-btn-primary {
+    border-color: var(--vx);
+    background: var(--vx);
+    color: #fff;
+}
+
+.vx-btn-primary:hover {
+    background: #0052d4;
+}
+
+.vx-btn-danger {
+    border-color: #b3261e;
+    background: #b3261e;
+    color: #fff;
+}
+
+.vx-btn-danger:hover {
+    background: #8c1d17;
+}
+
+.vx-btn-icon {
+    width: 48px;
+    padding: 0;
+}
+
+/* ---- Bottom bar ------------------------------------------------------------- */
+body.vx-editing {
+    padding-bottom: 120px;
+}
+
+.vx-dock {
+    position: fixed;
+    z-index: 1000;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    width: min(100% - 24px, 880px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 8px 8px 12px;
+    border-radius: 24px;
+    background: rgb(255 255 255 / 0.94);
+    backdrop-filter: saturate(1.6) blur(18px);
+    -webkit-backdrop-filter: saturate(1.6) blur(18px);
+    box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.06),
+        0 12px 40px rgb(0 0 0 / 0.18);
+}
+
+.vx-dock-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.vx-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 0 12px;
+    border-radius: 999px;
+    color: var(--vx-ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.vx-exit:hover {
+    background: var(--vx-soft);
+}
+
+.vx-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--vx-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vx-status::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
+}
+
+.vx-status[data-kind='ok'] {
+    color: #146c2e;
+}
+
+.vx-status[data-kind='draft'] {
+    color: #8a5300;
+}
+
+.vx-status[data-kind='busy'] {
+    color: var(--vx-muted);
+}
+
+.vx-status[data-kind='error'] {
+    color: #b3261e;
+}
+
+.vx-dock-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vx-more {
+    position: relative;
+}
+
+.vx-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 12px);
+    min-width: 240px;
+    display: grid;
+    padding: 8px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.06),
+        0 16px 40px rgb(0 0 0 / 0.2);
+}
+
+.vx-menu[hidden] {
+    display: none;
+}
+
+.vx-menu-item {
+    min-height: 48px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: #b3261e;
+    font:
+        600 0.95rem system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+
+.vx-menu-item:hover {
+    background: var(--vx-soft);
+}
+
+@media (max-width: 720px) {
+    body.vx-editing {
+        padding-bottom: 150px;
+    }
+
+    .vx-dock {
+        bottom: 0;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+        border-radius: 20px 20px 0 0;
+    }
+
+    .vx-dock-info {
+        justify-content: space-between;
+        flex-direction: row-reverse;
+    }
+
+    .vx-dock-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+    }
+}
+
+/* ---- Editable texts --------------------------------------------------------- */
+.vx-editing [data-edit] {
+    position: relative;
+    cursor: text;
+    border-radius: 4px;
+    outline: 2px dashed color-mix(in srgb, var(--vx) 45%, transparent);
+    outline-offset: 3px;
+    transition:
+        outline-color 0.15s,
+        background-color 0.15s;
+}
+
+.vx-editing [data-edit]:hover {
+    outline-color: color-mix(in srgb, var(--vx) 80%, transparent);
+}
+
+.vx-editing [data-edit].vx-active,
+.vx-editing [data-edit]:focus {
+    outline: 2px solid var(--vx);
+    background: color-mix(in srgb, var(--vx) 8%, transparent);
+}
+
+/* On the dark cover photo and on colored buttons, blue does not show: use white. */
+.vx-editing .hero [data-edit],
+.vx-editing .btn [data-edit] {
+    outline-color: rgb(255 255 255 / 0.85);
+}
+
+.vx-editing .hero [data-edit]:focus,
+.vx-editing .btn [data-edit]:focus {
+    outline-color: #fff;
+    background: rgb(255 255 255 / 0.12);
+}
+
+.vx-editing [data-edit][aria-invalid='true'] {
+    outline-color: #b3261e;
+}
+
+/* Empty optional texts still show where they go. */
+.vx-editing [data-edit]:empty::before {
+    content: '✎ ' attr(data-edit-label);
+    opacity: 0.55;
+    font-style: italic;
+}
+
+.vx-counter,
+.vx-field-error {
+    position: absolute;
+    z-index: 1001;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--vx-ink);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.vx-counter[data-state='near'] {
+    background: #8a5300;
+}
+
+.vx-counter[data-state='max'] {
+    background: #b3261e;
+}
+
+.vx-field-error {
+    max-width: min(360px, calc(100vw - 16px));
+    border-radius: 12px;
+    background: #b3261e;
+}
+
+.vx-shake {
+    animation: vx-shake 0.3s;
+}
+
+@keyframes vx-shake {
+    25% {
+        transform: translateX(-3px);
+    }
+
+    75% {
+        transform: translateX(3px);
+    }
+}
+
+/* ---- Preview: everything of the editor hides -------------------------------- */
+.vx-preview .vx-dock,
+.vx-preview .vx-counter,
+.vx-preview .vx-field-error {
+    display: none !important;
+}
+
+.vx-preview [data-edit] {
+    outline: none !important;
+    background: none !important;
+    cursor: auto;
+}
+
+.vx-preview [data-edit]:empty::before {
+    content: none;
+}
+
+body.vx-preview {
+    padding-bottom: 0;
+}
+
+.vx-exit-preview {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--vx-ink);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+}
+
+.vx-preview .vx-exit-preview {
+    display: inline-flex;
+}
+
+/* ---- Toast ------------------------------------------------------------------ */
+.vx-toast {
+    position: fixed;
+    z-index: 1100;
+    left: 50%;
+    top: calc(16px + env(safe-area-inset-top));
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100% - 32px);
+    padding: 12px 12px 12px 18px;
+    border-radius: 16px;
+    background: var(--vx-ink);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+    opacity: 0;
+    transform: translate(-50%, -12px);
+    pointer-events: none;
+    transition:
+        opacity 0.25s var(--vx-ease),
+        transform 0.25s var(--vx-ease);
+}
+
+.vx-toast.in {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+}
+
+.vx-toast-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.16);
+    color: #fff;
+    font: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+/* ---- Dialogs (bottom sheet on phones) --------------------------------------- */
+.vx-dialog {
+    width: min(100% - 24px, 460px);
+    max-height: calc(100svh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 24px;
+    border: 0;
+    border-radius: 24px;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.3);
+}
+
+.vx-dialog::backdrop {
+    background: rgb(10 10 12 / 0.5);
+}
+
+.vx-dialog h2 {
+    margin: 0 0 12px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.vx-dialog p {
+    margin: 0;
+    color: var(--vx-muted);
+}
+
+.vx-list {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    font-weight: 600;
+}
+
+.vx-list li + li {
+    margin-top: 4px;
+}
+
+.vx-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 24px;
+}
+
+@media (max-width: 560px) {
+    .vx-dialog {
+        width: 100%;
+        max-width: 100%;
+        max-height: 92svh;
+        margin: auto 0 0;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom));
+        border-radius: 24px 24px 0 0;
+    }
+
+    .vx-dialog-actions {
+        flex-direction: column-reverse;
+    }
+
+    .vx-dialog-actions .vx-btn {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vx-btn,
+    .vx-toast,
+    .vx-editing [data-edit] {
+        transition: none;
+    }
+
+    .vx-shake {
+        animation: none;
+    }
+}

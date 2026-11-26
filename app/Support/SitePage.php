@@ -34,9 +34,15 @@ final class SitePage
         public readonly array $tokens,
     ) {}
 
-    public static function load(Site $site): self
+    /** With `$draft`, the page shows the unpublished version (edit mode). */
+    public static function load(Site $site, bool $draft = false): self
     {
-        $sections = Section::query()->published()->get();
+        if ($draft) {
+            $site = clone $site;
+            $site->settings = $site->draft_settings ?? $site->settings;
+        }
+
+        $sections = $draft ? self::draftSections() : Section::query()->published()->get();
         $types = $sections->map(fn (Section $section): SectionType => $section->type);
 
         $featured = $types->contains(SectionType::FeaturedProducts)
@@ -51,7 +57,26 @@ final class SitePage
             ->merge($featured->pluck('media_id'))
             ->merge($categories->pluck('media_id'));
 
-        return new self($site, $sections, self::loadMedia($site, $mediaIds), $featured, $categories, ThemeTokens::for($site));
+        return new self($site, $sections, self::loadMedia($site, $mediaIds), $featured, $categories, ThemeTokens::for($site, $draft));
+    }
+
+    /**
+     * Visible sections with their drafts applied, in draft order. The models only carry the
+     * draft in memory for rendering: they are never saved.
+     *
+     * @return Collection<int, Section>
+     */
+    private static function draftSections(): Collection
+    {
+        return Section::query()->get()
+            ->each(fn (Section $section) => $section->forceFill([
+                'content' => $section->draft_content ?? $section->content,
+                'position' => $section->draft_position ?? $section->position,
+                'is_visible' => $section->draft_is_visible ?? $section->is_visible,
+            ]))
+            ->filter(fn (Section $section): bool => $section->is_visible)
+            ->sortBy([['position', 'asc'], ['id', 'asc']])
+            ->values();
     }
 
     /**

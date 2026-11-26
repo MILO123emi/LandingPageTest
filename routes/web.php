@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminHomeController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\EditorController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\SiteDashboardController;
 use App\Http\Controllers\Admin\SiteSettingsController;
@@ -38,6 +39,16 @@ Route::middleware(['auth', 'password.changed'])->prefix('admin')->group(function
         Route::patch('productos/{product}/estado', [AdminProductController::class, 'toggle'])->name('admin.products.toggle');
         Route::post('productos/{product}/mover', [AdminProductController::class, 'move'])->name('admin.products.move');
         Route::delete('productos/{product}', [AdminProductController::class, 'destroy'])->name('admin.products.destroy');
+
+        Route::prefix('editor')->name('admin.editor.')->group(function () {
+            Route::get('estado', [EditorController::class, 'state'])->name('state');
+            Route::patch('secciones/{section}', [EditorController::class, 'update'])
+                ->whereNumber('section')
+                ->middleware('throttle:120,1')
+                ->name('sections.update');
+            Route::post('publicar', [EditorController::class, 'publish'])->middleware('throttle:10,1')->name('publish');
+            Route::post('descartar', [EditorController::class, 'discard'])->middleware('throttle:10,1')->name('discard');
+        });
 
         Route::get('ajustes', [SiteSettingsController::class, 'edit'])->name('admin.settings.edit');
         Route::put('ajustes', [SiteSettingsController::class, 'update'])->name('admin.settings.update');
