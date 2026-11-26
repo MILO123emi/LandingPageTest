@@ -130,6 +130,16 @@ class ImportContent extends Command
         }
     }
 
+    /**
+     * The import replaces the catalog: it goes live and any pending draft is dropped.
+     *
+     * @return array<string, mixed>
+     */
+    private static function published(): array
+    {
+        return ['draft' => null, 'draft_deleted' => false, 'published_at' => now()];
+    }
+
     /** @param array<string, mixed> $data */
     private function catalog(Site $site, array $data): void
     {
@@ -143,7 +153,7 @@ class ImportContent extends Command
                 'media_id' => $this->media($site, ['file' => $row['image'] ?? null, 'alt' => (string) $row['name']]),
                 'position' => $position + 1,
                 'is_visible' => true,
-            ])->save();
+            ])->forceFill(self::published())->save();
             $categoryIds[(string) $row['slug']] = $category->id;
         }
 
@@ -164,7 +174,7 @@ class ImportContent extends Command
                 'is_featured' => (bool) ($row['featured'] ?? false),
                 'is_visible' => true,
                 'position' => $position + 1,
-            ])->save();
+            ])->forceFill(self::published())->save();
             $productSlugs[] = (string) $row['slug'];
         }
 

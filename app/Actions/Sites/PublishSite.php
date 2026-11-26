@@ -2,12 +2,14 @@
 
 namespace App\Actions\Sites;
 
+use App\Models\Category;
+use App\Models\Product;
 use App\Models\Section;
 use App\Models\Site;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Copies every draft (settings, theme, sections) over the published values.
+ * Copies every draft (settings, theme, sections, catalog) over the published values.
  * Revisions, discard and restore are added around this in F6.
  */
 final class PublishSite
@@ -16,7 +18,9 @@ final class PublishSite
     {
         return $site->draft_settings !== null
             || $site->draft_theme !== null
-            || Section::query()->drafted()->exists();
+            || Section::query()->drafted()->exists()
+            || Product::query()->drafted()->exists()
+            || Category::query()->drafted()->exists();
     }
 
     public static function handle(Site $site): void
@@ -40,6 +44,10 @@ final class PublishSite
                     'draft_is_visible' => null,
                 ])->save();
             });
+
+            // Products first: they may leave a category that is removed right after.
+            Product::query()->drafted()->lockForUpdate()->get()->each(fn (Product $product) => $product->publishDraft());
+            Category::query()->drafted()->lockForUpdate()->get()->each(fn (Category $category) => $category->publishDraft());
         });
     }
 }

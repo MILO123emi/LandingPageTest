@@ -127,5 +127,9 @@ class DemoContentSeeder extends Seeder
                 'position' => $position + 1,
             ]);
         }
+
+        // Demo content starts live, as if the owner had already published it.
+        Category::withoutGlobalScopes()->where('site_id', $site->id)->update(['published_at' => now()]);
+        Product::withoutGlobalScopes()->where('site_id', $site->id)->update(['published_at' => now()]);
     }
 }

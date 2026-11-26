@@ -2,6 +2,8 @@
 
 namespace App\Support\Editor;
 
+use App\Models\Category;
+use App\Models\Product;
 use App\Models\Section;
 use App\Models\Site;
 
@@ -28,6 +30,18 @@ final class DraftSummary
 
         if ($site->draft_settings !== null) {
             $changes[] = 'Datos de contacto y ajustes';
+        }
+
+        $products = Product::query()->drafted()->count();
+
+        if ($products > 0) {
+            $changes[] = $products === 1 ? '1 producto' : "{$products} productos";
+        }
+
+        $categories = Category::query()->drafted()->count();
+
+        if ($categories > 0) {
+            $changes[] = $categories === 1 ? '1 categoría' : "{$categories} categorías";
         }
 
         if ($site->draft_theme !== null) {

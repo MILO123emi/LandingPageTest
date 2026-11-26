@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToSite;
+use App\Models\Concerns\HasDraft;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,6 +26,9 @@ use Illuminate\Support\Carbon;
  * @property bool $is_available
  * @property bool $is_featured
  * @property int $position
+ * @property array<string, mixed>|null $draft
+ * @property bool $draft_deleted
+ * @property Carbon|null $published_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -32,9 +36,16 @@ use Illuminate\Support\Carbon;
 class Product extends Model
 {
     use BelongsToSite;
+    use HasDraft;
 
     /** @use HasFactory<ProductFactory> */
     use HasFactory;
+
+    /** @return list<string> */
+    public static function draftable(): array
+    {
+        return ['category_id', 'name', 'description', 'media_id', 'price', 'unit', 'is_visible', 'is_available', 'is_featured', 'position'];
+    }
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -62,12 +73,12 @@ class Product extends Model
     /** @param Builder<Product> $query */
     public function scopeVisible(Builder $query): void
     {
-        $query->where('is_visible', true);
+        $query->live()->where('is_visible', true);
     }
 
     /** @param Builder<Product> $query */
     public function scopeFeatured(Builder $query): void
     {
-        $query->where('is_visible', true)->where('is_featured', true)->orderBy('position')->orderBy('id');
+        $query->live()->where('is_visible', true)->where('is_featured', true)->orderBy('position')->orderBy('id');
     }
 }

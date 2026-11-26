@@ -27,7 +27,7 @@ type Product = {
     isVisible: boolean;
     isAvailable: boolean;
     isFeatured: boolean;
-    publicUrl: string;
+    publicUrl: string | null;
 };
 
 defineOptions({
@@ -122,9 +122,9 @@ const selectClass =
 
     <div class="flex max-w-3xl flex-col gap-6 p-4 md:p-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
-            <Heading :title="product ? 'Editar producto' : 'Nuevo producto'" description="Los cambios se ven en tu catálogo al guardar." />
-            <Button v-if="product" variant="outline" as-child class="h-11">
-                <a :href="product.publicUrl" target="_blank" rel="noopener"><ExternalLink aria-hidden="true" />Ver en el sitio</a>
+            <Heading :title="product ? 'Editar producto' : 'Nuevo producto'" description="Se guarda como borrador. Tus clientes lo ven cuando publicás." />
+            <Button v-if="product?.publicUrl" variant="outline" as-child class="h-11">
+                <a :href="product.publicUrl ?? undefined" target="_blank" rel="noopener"><ExternalLink aria-hidden="true" />Ver en el sitio</a>
             </Button>
         </div>
 

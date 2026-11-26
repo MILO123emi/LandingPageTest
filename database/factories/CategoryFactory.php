@@ -21,6 +21,13 @@ class CategoryFactory extends Factory
             'slug' => Str::slug($name),
             'position' => fake()->numberBetween(1, 50),
             'is_visible' => true,
+            'published_at' => now(),
         ];
+    }
+
+    /** Created in the editor and not published yet: customers do not see it. */
+    public function unpublished(): static
+    {
+        return $this->state(['published_at' => null]);
     }
 }

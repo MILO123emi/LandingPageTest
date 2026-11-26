@@ -25,7 +25,14 @@ class ProductFactory extends Factory
             'is_available' => true,
             'is_featured' => false,
             'position' => fake()->numberBetween(1, 50),
+            'published_at' => now(),
         ];
+    }
+
+    /** Created in the editor and not published yet: customers do not see it. */
+    public function unpublished(): static
+    {
+        return $this->state(['published_at' => null]);
     }
 
     public function featured(): static

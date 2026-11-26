@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Check, ImageOff, Package, Plus, Search } from '@luc
 import { ref, watch } from 'vue';
 import ProductController from '@/actions/App/Http/Controllers/Admin/ProductController';
 import Heading from '@/components/Heading.vue';
+import PendingChangesBanner from '@/components/PendingChangesBanner.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,6 +23,7 @@ type ProductRow = {
     isVisible: boolean;
     isAvailable: boolean;
     isFeatured: boolean;
+    pending: 'new' | 'changed' | null;
     editUrl: string;
 };
 
@@ -51,6 +53,7 @@ const props = defineProps<{
     categories: { id: number; name: string }[];
     filters: { q: string; categoria: number | null };
     canReorder: boolean;
+    hasChanges: boolean;
 }>();
 
 const q = ref(props.filters.q);
@@ -115,11 +118,13 @@ function pageLabel(label: string): string {
 
     <div class="flex flex-col gap-6 p-4 md:p-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
-            <Heading title="Productos" description="Lo que ven tus clientes en el catálogo. Los cambios se ven al instante." />
+            <Heading title="Productos" description="Lo que ven tus clientes en el catálogo. Los cambios se ven cuando publicás." />
             <Button v-if="categories.length" as-child class="h-11">
                 <Link :href="productsCreate(site.slug)"><Plus aria-hidden="true" />Nuevo producto</Link>
             </Button>
         </div>
+
+        <PendingChangesBanner v-if="hasChanges" :site-slug="site.slug" />
 
         <div v-if="!categories.length" class="rounded-xl border border-dashed p-8 text-center">
             <Package class="mx-auto mb-4 size-8 text-muted-foreground" aria-hidden="true" />
@@ -185,6 +190,12 @@ function pageLabel(label: string): string {
                         </span>
                         <span class="min-w-0">
                             <span class="block truncate font-medium" :class="{ 'text-muted-foreground': !product.isVisible }">{{ product.name }}</span>
+                            <span
+                                v-if="product.pending"
+                                class="mb-0.5 inline-block rounded-full bg-amber-100 px-2 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-100"
+                            >
+                                {{ product.pending === 'new' ? 'Nuevo · sin publicar' : 'Cambios sin publicar' }}
+                            </span>
                             <span class="block truncate text-sm text-muted-foreground">
                                 {{ product.category }}<template v-if="price(product)"> · {{ price(product) }}</template>
                             </span>
