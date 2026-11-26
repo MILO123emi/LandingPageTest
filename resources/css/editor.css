@@ -957,3 +957,280 @@ body.vx-preview {
 .gallery .vx-photo-btn span {
     display: none;
 }
+
+/* ---- Products and categories in place (catalog and featured list) ---------------- */
+.vx-editing [data-vx-product] {
+    position: relative;
+    cursor: pointer;
+    border-radius: 16px;
+    outline: 2px dashed transparent;
+    outline-offset: 6px;
+    transition: outline-color 0.15s var(--vx-ease);
+}
+
+.vx-editing [data-vx-product]:hover,
+.vx-editing [data-vx-product]:focus-within {
+    outline-color: color-mix(in srgb, var(--vx) 55%, transparent);
+}
+
+/* The "Editar" pill tells the owner the whole card opens the product sheet. */
+.vx-editing [data-vx-product]::after {
+    content: 'Editar';
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--vx);
+    color: #fff;
+    font:
+        700 13px/1.2 system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+    pointer-events: none;
+}
+
+.vx-editing [data-vx-product][hidden] {
+    display: none;
+}
+
+.vx-card-flags {
+    position: absolute;
+    top: 44px;
+    left: 8px;
+    right: 8px;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    pointer-events: none;
+}
+
+.vx-card-flag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--vx);
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.16);
+}
+
+.vx-card-flag-muted {
+    background: var(--vx-ink);
+    color: #fff;
+}
+
+.vx-editing .vx-dim > :not(.vx-card-flags),
+.vx-editing .chip.vx-dim {
+    opacity: 0.5;
+}
+
+.vx-add-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 220px;
+    padding: 24px;
+    border: 2px dashed color-mix(in srgb, var(--vx) 45%, transparent);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--vx) 5%, transparent);
+    color: var(--vx);
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.15s var(--vx-ease);
+}
+
+.vx-add-card span {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.vx-add-card:hover {
+    background: color-mix(in srgb, var(--vx) 12%, transparent);
+}
+
+.vx-chip-add {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 2px dashed color-mix(in srgb, var(--vx) 45%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--vx);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.vx-cat-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.vx-add-card:focus-visible,
+.vx-chip-add:focus-visible {
+    outline: 3px solid var(--vx);
+    outline-offset: 3px;
+}
+
+.vx-preview .vx-dim,
+.vx-preview .vx-add-card,
+.vx-preview .vx-chip-add,
+.vx-preview .vx-cat-tools,
+.vx-preview .vx-card-flags {
+    display: none;
+}
+
+.vx-preview [data-vx-product] {
+    cursor: auto;
+    outline: none;
+}
+
+.vx-preview [data-vx-product]::after {
+    content: none;
+}
+
+/* Product and category sheets */
+.vx-form {
+    display: grid;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.vx-form + .vx-subtitle {
+    margin-top: 28px;
+}
+
+.vx-field {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+}
+
+.vx-field input,
+.vx-field textarea,
+.vx-field select {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 1.5px solid var(--vx-line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--vx-ink);
+    font:
+        400 1rem system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+}
+
+.vx-field textarea {
+    padding: 12px 14px;
+    resize: vertical;
+}
+
+.vx-field input:focus,
+.vx-field textarea:focus,
+.vx-field select:focus {
+    outline: none;
+    border-color: var(--vx);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--vx) 18%, transparent);
+}
+
+.vx-field [aria-invalid='true'] {
+    border-color: #b3261e;
+}
+
+.vx-field .vx-label {
+    margin-top: 0;
+}
+
+.vx-dialog .vx-field-msg {
+    color: #b3261e;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.vx-dialog .vx-field-msg:empty {
+    display: none;
+}
+
+.vx-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+@media (max-width: 360px) {
+    .vx-pair {
+        grid-template-columns: 1fr;
+    }
+}
+
+.vx-checks {
+    display: grid;
+    gap: 2px;
+}
+
+.vx-check {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.vx-check input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    accent-color: var(--vx);
+}
+
+.vx-prod-photo {
+    display: grid;
+    gap: 10px;
+}
+
+.vx-prod-img {
+    width: 100%;
+    max-height: 30svh;
+    object-fit: contain;
+    border-radius: 14px;
+    background: var(--vx-soft);
+}
+
+.vx-prod-noimg {
+    display: grid;
+    place-items: center;
+    height: 120px;
+    border-radius: 14px;
+    background: var(--vx-soft);
+    color: var(--vx-muted);
+    font-weight: 600;
+}
+
+.vx-row-start {
+    justify-content: flex-start;
+}
+
+.vx-danger-zone {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--vx-line);
+}

@@ -49,7 +49,12 @@ final class AdminBar
                 'current' => $onLanding && $mine?->id === $site->id,
             ])->all()),
             'current' => $mine !== null ? ['name' => $mine->name, 'logo' => $logoFor($mine)] : null,
-            'editUrl' => $mine !== null ? route('site.show', $mine->path).'?edit=1' : null,
+            // On the catalog, "Editar" edits that same page (category and search kept).
+            'editUrl' => match (true) {
+                $mine === null => null,
+                request()->routeIs('site.catalog', 'site.catalog.category') => request()->fullUrlWithQuery(['edit' => 1]),
+                default => route('site.show', $mine->path).'?edit=1',
+            },
             'panelUrl' => $mine !== null ? route('admin.sites.show', $mine) : route('dashboard'),
             'onPortal' => $current === null && request()->routeIs('home'),
         ];

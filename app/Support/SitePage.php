@@ -8,6 +8,7 @@ use App\Models\Media;
 use App\Models\Product;
 use App\Models\Section;
 use App\Models\Site;
+use App\Support\Editor\DraftCatalog;
 use App\Support\Theme\ThemeTokens;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\Route;
  */
 final class SitePage
 {
+    private const FEATURED = 8;
+
     /**
      * @param  Collection<int, Section>  $sections
      * @param  Collection<int, Media>  $media
@@ -46,9 +49,12 @@ final class SitePage
         $sections = $draft ? self::draftSections() : Section::query()->published()->get();
         $types = $sections->map(fn (Section $section): SectionType => $section->type);
 
-        $featured = $types->contains(SectionType::FeaturedProducts)
-            ? Product::query()->featured()->limit(8)->get()
-            : new Collection;
+        $featured = match (true) {
+            ! $types->contains(SectionType::FeaturedProducts) => new Collection,
+            // The owner sees featured products as they will be, hidden ones included (dimmed).
+            $draft => DraftCatalog::products()->where('is_featured', true)->take(self::FEATURED)->values(),
+            default => Product::query()->featured()->limit(self::FEATURED)->get(),
+        };
 
         $categories = $types->contains(SectionType::Categories)
             ? Category::query()->visible()->get()
@@ -83,13 +89,20 @@ final class SitePage
      * The frame of an inner page (catalog, product): header, footer and theme, plus the
      * media the page itself asks for. Landing sections are kept only for the footer text.
      *
+     * With `$draft` (catalog edit mode) the settings and theme come from the draft.
+     *
      * @param  iterable<mixed>  $mediaIds
      */
-    public static function shell(Site $site, iterable $mediaIds = []): self
+    public static function shell(Site $site, iterable $mediaIds = [], bool $draft = false): self
     {
+        if ($draft) {
+            $site = clone $site;
+            $site->settings = $site->draft_settings ?? $site->settings;
+        }
+
         $sections = Section::query()->published()->where('type', SectionType::Footer)->get();
 
-        return new self($site, $sections, self::loadMedia($site, collect($mediaIds)), new Collection, new Collection, ThemeTokens::for($site));
+        return new self($site, $sections, self::loadMedia($site, collect($mediaIds)), new Collection, new Collection, ThemeTokens::for($site, $draft), $draft);
     }
 
     /**
@@ -124,7 +137,8 @@ final class SitePage
     private function hasContent(Section $section): bool
     {
         return match ($section->type) {
-            SectionType::FeaturedProducts => $this->featured->isNotEmpty(),
+            // While editing, an empty list still shows so the owner can add the first product.
+            SectionType::FeaturedProducts => $this->featured->isNotEmpty() || $this->editing,
             SectionType::Categories => $this->categories->isNotEmpty(),
             SectionType::Gallery => ((array) ($section->content['items'] ?? [])) !== [],
             default => true,

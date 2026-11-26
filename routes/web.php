@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminHomeController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\EditorCatalogController;
 use App\Http\Controllers\Admin\EditorController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\SiteDashboardController;
@@ -53,6 +54,16 @@ Route::middleware(['auth', 'password.changed'])->prefix('admin')->group(function
                 ->whereNumber('section')->middleware('throttle:60,1')->name('sections.items.store');
             Route::delete('secciones/{section}/items', [EditorController::class, 'removeItem'])
                 ->whereNumber('section')->middleware('throttle:60,1')->name('sections.items.destroy');
+            Route::middleware('throttle:60,1')->group(function () {
+                Route::post('productos', [EditorCatalogController::class, 'storeProduct'])->name('products.store');
+                Route::put('productos/{product}', [EditorCatalogController::class, 'updateProduct'])->name('products.update');
+                Route::post('productos/{product}/mover', [EditorCatalogController::class, 'moveProduct'])->name('products.move');
+                Route::delete('productos/{product}', [EditorCatalogController::class, 'destroyProduct'])->name('products.destroy');
+                Route::post('categorias', [EditorCatalogController::class, 'storeCategory'])->name('categories.store');
+                Route::put('categorias/{category}', [EditorCatalogController::class, 'updateCategory'])->name('categories.update');
+                Route::post('categorias/{category}/mover', [EditorCatalogController::class, 'moveCategory'])->name('categories.move');
+                Route::delete('categorias/{category}', [EditorCatalogController::class, 'destroyCategory'])->name('categories.destroy');
+            });
             Route::get('fotos', [EditorController::class, 'media'])->name('media');
             Route::post('fotos', [EditorController::class, 'upload'])->middleware('throttle:20,1')->name('media.store');
             Route::post('publicar', [EditorController::class, 'publish'])->middleware('throttle:10,1')->name('publish');

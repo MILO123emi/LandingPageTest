@@ -1,5 +1,6 @@
 // In-place editor of a landing (`/{tienda}?edit=1`). Loaded only for an owner with the
 // manage permission: the page is rendered from the draft and editable texts carry data-edit.
+import { initCatalog } from './catalog';
 import { initMedia } from './media';
 import { initSections } from './sections';
 import { Saver, request } from './saver';
@@ -427,16 +428,18 @@ function start(config: EditorConfig): void {
     }
 
     const media = initMedia(config, saver);
+    const setState = (next: DraftState): void => {
+        state = next;
+        renderStatus();
+    };
     initSections(config, saver, media, {
         bind: (root) => {
             bindTexts(root);
             media.bind(root);
         },
-        state: (next) => {
-            state = next;
-            renderStatus();
-        },
+        state: setState,
     });
+    initCatalog(config, saver, media, setState);
 
     // ---- Links: the page stays put while editing ----------------------------------
     let linkHintAt = 0;
@@ -457,8 +460,18 @@ function start(config: EditorConfig): void {
 
             event.preventDefault();
 
+            // Links between pages being edited (catalog chips, pages) keep working.
+            if (link.closest('[data-vx-nav]')) {
+                void saver
+                    .drain()
+                    .then(() => window.location.assign(link.href));
+
+                return;
+            }
+
             if (
                 !(event.target as Element).closest('[data-edit]') &&
+                !(event.target as Element).closest('[data-vx-product]') &&
                 Date.now() - linkHintAt > 4000
             ) {
                 linkHintAt = Date.now();

@@ -14,6 +14,16 @@ export type EditorConfig = {
         order: string;
         visibility: string;
         items: string;
+        products: string;
+        product: string;
+        categories: string;
+        category: string;
+        categoryMove: string;
+    };
+    catalog: {
+        categories: { id: number; name: string }[];
+        catalogUrl: string;
+        defaultUnit: string | null;
     };
     state: DraftState;
 };

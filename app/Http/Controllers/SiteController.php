@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Support\CurrentSite;
-use App\Support\Editor\DraftSummary;
 use App\Support\Editor\EditMode;
+use App\Support\Editor\EditorConfig;
 use App\Support\SitePage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -28,23 +28,7 @@ class SiteController extends Controller
             ->view('site.show', [
                 'page' => SitePage::load($site, draft: true),
                 'editing' => true,
-                'editor' => [
-                    'site' => $site->name,
-                    'publicUrl' => route('site.show', $site->path),
-                    'storageKey' => 'vx-pending:'.$site->slug,
-                    'csrf' => csrf_token(),
-                    'urls' => [
-                        'field' => route('admin.editor.sections.update', [$site, '__ID__']),
-                        'state' => route('admin.editor.state', $site),
-                        'publish' => route('admin.editor.publish', $site),
-                        'media' => route('admin.editor.media', $site),
-                        'order' => route('admin.editor.sections.order', $site),
-                        'visibility' => route('admin.editor.sections.visibility', [$site, '__ID__']),
-                        'items' => route('admin.editor.sections.items.store', [$site, '__ID__']),
-                        'discard' => route('admin.editor.discard', $site),
-                    ],
-                    'state' => DraftSummary::for($site),
-                ],
+                'editor' => EditorConfig::for($site, route('site.show', $site->path)),
             ])
             ->header('Cache-Control', 'no-store, private');
     }
