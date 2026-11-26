@@ -10,21 +10,49 @@ import { authRoutes, formFor } from '@/lib/authRoutes';
 
 const routes = authRoutes();
 
-defineOptions({ layout: {
-    title: '¿Olvidaste tu contraseña?',
-    description: 'Escribí tu correo y te mandamos un código de 6 dígitos.',
-} });
+defineOptions({
+    layout: {
+        title: '¿Olvidaste tu contraseña?',
+        description: 'Escribí tu correo y te mandamos un código de 6 dígitos.',
+    },
+});
 </script>
 
 <template>
     <Head title="¿Olvidaste tu contraseña?" />
-    <Form v-bind="formFor(routes.recoveryStore)" class="flex flex-col gap-6" v-slot="{ errors, processing }">
+    <Form
+        v-bind="formFor(routes.recoveryStore)"
+        class="grid gap-6"
+        v-slot="{ errors, processing }"
+    >
         <div class="grid gap-2">
             <Label for="email">Correo</Label>
-            <Input id="email" name="email" type="email" autocomplete="email" required v-focus />
-            <InputError :message="errors.email" />
+            <Input
+                id="email"
+                name="email"
+                type="email"
+                autocomplete="username"
+                inputmode="email"
+                placeholder="nombre@gmail.com"
+                required
+                v-focus
+                :aria-invalid="errors.email ? 'true' : undefined"
+                aria-describedby="email-error"
+            />
+            <InputError id="email-error" :message="errors.email" />
         </div>
-        <Button class="mt-4 w-full" :disabled="processing"><Spinner v-if="processing" />Enviar código</Button>
-        <TextLink :href="routes.login" class="text-center">Volver a entrar</TextLink>
+        <Button
+            type="submit"
+            class="w-full"
+            :disabled="processing"
+            :aria-busy="processing"
+        >
+            <Spinner v-if="processing" />{{
+                processing ? 'Enviando…' : 'Mandarme el código'
+            }}
+        </Button>
+        <TextLink :href="routes.login" class="justify-self-center py-2"
+            >Volver a entrar</TextLink
+        >
     </Form>
 </template>

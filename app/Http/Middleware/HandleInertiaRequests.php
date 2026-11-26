@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Data\AdminSiteData;
+use App\Support\AuthArt;
+use App\Support\Brand;
 use App\Support\CurrentSite;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -40,6 +42,10 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'brand' => ['logo' => Brand::logo()],
+            'authArt' => fn (): array => $request->routeIs('login', 'password.confirm', 'password.recovery.*', 'password.change')
+                ? AuthArt::photos()
+                : [],
             'auth' => [
                 'user' => $request->user(),
             ],

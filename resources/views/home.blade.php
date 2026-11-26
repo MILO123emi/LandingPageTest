@@ -3,7 +3,13 @@
         <main class="portal-empty"><p>Pronto vas a encontrar nuestras tiendas aquí.</p></main>
     @else
         <main class="portal">
-            <h1 class="portal-title">Elige tu tienda</h1>
+            <h1 class="portal-title">
+                @if ($logo = \App\Support\Brand::logo())
+                    <span class="portal-logo" style="mask-image: url('{{ $logo }}'); -webkit-mask-image: url('{{ $logo }}')" aria-hidden="true"></span>
+                @endif
+                <span class="portal-name">{{ config('app.name') }}</span>
+                <span class="portal-sub">Elige tu tienda</span>
+            </h1>
             @foreach ($doors as $door)
                 <a class="door" href="{{ route('site.show', $door['site']->path) }}" style="{{ \App\Support\Theme\ThemeTokens::inline($door['tokens']) }}">
                     @if ($door['background'])

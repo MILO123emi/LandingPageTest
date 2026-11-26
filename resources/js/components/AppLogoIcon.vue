@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import type { HTMLAttributes } from 'vue';
 
 defineOptions({
@@ -10,12 +12,29 @@ type Props = {
 };
 
 defineProps<Props>();
+
+// The brand logo is a private file on the server; it is drawn as a mask so it takes the text color.
+const logo = computed(() => usePage().props.brand?.logo ?? null);
 </script>
 
 <template>
+    <span
+        v-if="logo"
+        aria-hidden="true"
+        :class="['inline-block bg-current', className]"
+        :style="{
+            maskImage: `url(${logo})`,
+            maskSize: 'contain',
+            maskRepeat: 'no-repeat',
+            maskPosition: 'center',
+        }"
+        v-bind="$attrs"
+    />
     <svg
+        v-else
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 40 42"
+        aria-hidden="true"
         :class="className"
         v-bind="$attrs"
     >

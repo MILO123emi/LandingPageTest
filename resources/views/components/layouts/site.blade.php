@@ -11,7 +11,7 @@
     @unless (config('vitrina.indexable'))
         <meta name="robots" content="noindex">
     @endunless
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <x-brand-icons />
     @vite(['resources/css/site.css', 'resources/js/site.ts'])
     @if ($tokens !== [])
         <style>:root { {{ \App\Support\Theme\ThemeTokens::inline($tokens) }} }</style>

@@ -188,7 +188,11 @@ p { margin: 0; text-wrap: pretty; }
 .door h2 { font-size: clamp(2.2rem, 3.6vw, 3.2rem); color: #fff; }
 .door p { color: rgba(255,255,255,.86); max-width: 32ch; }
 .door .go { display: inline-flex; align-self: flex-start; margin-top: 8px; padding: 12px 22px; border-radius: 999px; background: var(--door-bg); color: var(--door-ink); font-weight: 600; }
-.portal-title { position: absolute; top: 0; left: 0; right: 0; z-index: 5; padding: 24px var(--gutter); color: #fff; font: 600 1rem/1.2 Inter Variable, system-ui, sans-serif; text-align: center; text-shadow: 0 1px 12px rgba(0,0,0,.4); }
+.portal-title { position: absolute; top: 0; left: 0; right: 0; z-index: 5; padding: 24px var(--gutter); color: #fff; font: 600 1rem/1.2 Inter Variable, system-ui, sans-serif; text-align: center; text-shadow: 0 1px 12px rgba(0,0,0,.4); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; margin: 0; pointer-events: none; }
+.portal-logo { width: 30px; height: 30px; background: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; filter: drop-shadow(0 1px 8px rgba(0,0,0,.4)); }
+.portal-name { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
+.portal-sub { font-weight: 500; opacity: .9; }
+.portal-sub::before { content: "·"; margin-right: 10px; }
 
 /* Enlaces de producto a su ficha */
 .product-media { display: block; }

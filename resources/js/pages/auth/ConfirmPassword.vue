@@ -12,8 +12,7 @@ const routes = authRoutes();
 defineOptions({
     layout: {
         title: 'Confirmá tu contraseña',
-        description:
-            'Por seguridad, escribí tu contraseña para seguir.',
+        description: 'Por seguridad, escribí tu contraseña para seguir.',
     },
 });
 </script>
@@ -24,33 +23,33 @@ defineOptions({
     <Form
         v-bind="formFor(routes.confirmStore)"
         reset-on-success
+        class="grid gap-6"
         v-slot="{ errors, processing }"
     >
-        <div class="space-y-6">
-            <div class="grid gap-2">
-                <Label htmlFor="password">Contraseña</Label>
-                <PasswordInput
-                    id="password"
-                    name="password"
-                    class="mt-1 block w-full"
-                    required
-                    autocomplete="current-password"
-                    autofocus
-                />
-
-                <InputError :message="errors.password" />
-            </div>
-
-            <div class="flex items-center">
-                <Button
-                    class="w-full"
-                    :disabled="processing"
-                    data-test="confirm-password-button"
-                >
-                    <Spinner v-if="processing" />
-                    Confirmar
-                </Button>
-            </div>
+        <div class="grid gap-2">
+            <Label for="password">Contraseña</Label>
+            <PasswordInput
+                id="password"
+                name="password"
+                required
+                autocomplete="current-password"
+                autofocus
+                :aria-invalid="errors.password ? 'true' : undefined"
+                aria-describedby="password-error"
+            />
+            <InputError id="password-error" :message="errors.password" />
         </div>
+
+        <Button
+            type="submit"
+            class="w-full"
+            :disabled="processing"
+            :aria-busy="processing"
+            data-test="confirm-password-button"
+        >
+            <Spinner v-if="processing" />{{
+                processing ? 'Confirmando…' : 'Confirmar'
+            }}
+        </Button>
     </Form>
 </template>
