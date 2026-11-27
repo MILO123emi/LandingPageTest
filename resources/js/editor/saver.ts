@@ -1,6 +1,8 @@
 // Autosave queue. One request at a time; the newest text of each field wins. Anything not
 // confirmed by the server is kept in localStorage and sent again, so nothing typed is lost.
-import type { EditorConfig, DraftState } from './types';
+import type { CoverUpdate, EditorConfig, DraftState } from './types';
+
+export const COVER_EVENT = 'vx:cover';
 
 type Pending = { key: string; value: string; base: string };
 
@@ -159,11 +161,21 @@ export class Saver {
             const data = (await response.json()) as {
                 value: string;
                 state: DraftState;
+                design?: CoverUpdate;
             };
             this.retries = 0;
             this.confirmed.set(item.key, data.value);
             done();
             this.on.state(data.state);
+
+            // A new cover photo: the "Diseño" panel updates its colours (design.ts).
+            if (data.design) {
+                document.dispatchEvent(
+                    new CustomEvent<CoverUpdate>(COVER_EVENT, {
+                        detail: data.design,
+                    }),
+                );
+            }
 
             return true;
         }

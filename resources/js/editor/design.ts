@@ -2,8 +2,15 @@
 // (bottom sheet on phones) without a backdrop, so the owner sees every change on her own page.
 // Each tap saves to the draft; the server answers with the CSS tokens and the page repaints.
 import { isHex, makeReadable, readableMain } from './color';
-import { request } from './saver';
-import type { DesignChoice, DraftState, EditorConfig } from './types';
+import { readPalette } from './photo-colors';
+import { COVER_EVENT, request } from './saver';
+import type {
+    CoverPhoto,
+    CoverUpdate,
+    DesignChoice,
+    DraftState,
+    EditorConfig,
+} from './types';
 import { el, toast } from './ui';
 
 type Changes = Partial<DesignChoice>;
@@ -20,6 +27,8 @@ export function initDesign(
     let queue: Promise<void> = Promise.resolve();
     let opener: HTMLElement | null = null;
     let applied: Record<string, string> = {};
+    let cover: CoverPhoto | null = options.cover;
+    let reading: Promise<void> | null = null;
     const reduceMotion = window.matchMedia(
         '(prefers-reduced-motion: reduce)',
     ).matches;
@@ -47,9 +56,13 @@ export function initDesign(
             ...children,
             el('span', { class: 'vx-choice-label' }, label),
         );
-        button.addEventListener('click', () =>
-            choose(key === 'palette' ? { palette: value } : { [key]: value }),
-        );
+        button.addEventListener('click', () => {
+            if (key === 'palette' && value === 'auto') {
+                void chooseAuto();
+            } else {
+                choose({ [key]: value });
+            }
+        });
 
         return button;
     };
@@ -91,6 +104,31 @@ export function initDesign(
     };
 
     // ---- Colours ---------------------------------------------------------------
+    // Four dots; "De tus fotos" shows the cover photo itself until its colours are known.
+    const paintSwatch = (
+        swatch: HTMLElement,
+        colors: string[] | null,
+    ): void => {
+        swatch.replaceChildren();
+        swatch.classList.toggle('vx-swatch-photo', colors === null);
+
+        if (colors === null) {
+            swatch.style.setProperty(
+                '--vx-photo-img',
+                cover ? `url("${cover.url.replace(/"/g, '%22')}")` : 'none',
+            );
+
+            return;
+        }
+
+        colors.forEach((color) => {
+            const dot = el('i');
+            dot.style.setProperty('background', color);
+            swatch.append(dot);
+        });
+    };
+
+    let autoSwatch: HTMLElement | null = null;
     const palettes = el(
         'div',
         { class: 'vx-swatches' },
@@ -99,11 +137,11 @@ export function initDesign(
                 class: 'vx-swatch',
                 'aria-hidden': 'true',
             });
-            palette.swatch.forEach((color) => {
-                const dot = el('i');
-                dot.style.setProperty('background', color);
-                swatch.append(dot);
-            });
+            paintSwatch(swatch, palette.swatch);
+
+            if (palette.key === 'auto') {
+                autoSwatch = swatch;
+            }
 
             return choiceButton('palette', palette.key, palette.label, swatch);
         }),
@@ -355,10 +393,7 @@ export function initDesign(
                 );
             }
 
-            applied = data.tokens;
-            Object.entries(applied).forEach(([name, value]) =>
-                root.style.setProperty(name, value),
-            );
+            paint(data.tokens);
             choice = data.choice;
             hooks.state(data.state);
         } catch (error) {
@@ -375,6 +410,87 @@ export function initDesign(
             refresh();
         }
     }
+
+    function paint(tokens: Record<string, string>): void {
+        applied = tokens;
+        Object.entries(tokens).forEach(([name, value]) =>
+            root.style.setProperty(name, value),
+        );
+    }
+
+    // ---- Colours from the cover photo ------------------------------------------
+    function applyCover(update: CoverUpdate): void {
+        cover = update.cover;
+
+        if (autoSwatch) {
+            paintSwatch(autoSwatch, update.auto_swatch);
+        }
+
+        if (update.tokens) {
+            paint(update.tokens);
+        }
+
+        choice = update.choice;
+        refresh();
+    }
+
+    /** A cover photo stored before 6b has no colours: read them once from the page. */
+    function ensureCoverColors(): Promise<void> {
+        if (!cover || cover.has_colors) {
+            return Promise.resolve();
+        }
+
+        const photo = cover;
+
+        reading ??= (async () => {
+            const palette = await readPalette(photo.url);
+
+            if (!palette) {
+                return;
+            }
+
+            const response = await request(
+                config,
+                'PUT',
+                config.urls.mediaColors.replace('__ID__', String(photo.id)),
+                { palette },
+            ).catch(() => null);
+            const data = (await response?.json().catch(() => null)) as {
+                design?: CoverUpdate;
+                state?: DraftState;
+            } | null;
+
+            // Only if the cover is still the same photo.
+            if (response?.ok && data?.design && cover?.id === photo.id) {
+                applyCover(data.design);
+
+                if (data.state) {
+                    hooks.state(data.state);
+                }
+            }
+        })().finally(() => (reading = null));
+
+        return reading;
+    }
+
+    async function chooseAuto(): Promise<void> {
+        await ensureCoverColors();
+
+        if (!cover?.has_colors) {
+            toast(
+                'No pudimos leer los colores de la foto de portada. Elegí una de las otras paletas o cambiá la foto.',
+            );
+
+            return;
+        }
+
+        choose({ palette: 'auto' });
+    }
+
+    document.addEventListener(COVER_EVENT, (event) => {
+        applyCover((event as CustomEvent<CoverUpdate>).detail);
+        void ensureCoverColors();
+    });
 
     function showCover(): void {
         const hero = document.querySelector('.hero');
@@ -401,6 +517,7 @@ export function initDesign(
             panel.hidden = false;
             document.body.classList.add('vx-design-open');
             requestAnimationFrame(() => panel.classList.add('open'));
+            void ensureCoverColors();
             (
                 panel.querySelector<HTMLElement>('[aria-pressed="true"]') ??
                 done

@@ -64,10 +64,12 @@ final class ThemeCatalog
         'dark' => ['label' => 'Muy oscura', 'filter' => 'brightness(.7)'],
     ];
 
-    /** Palette keys besides PALETTES: the shop's own colours, and one colour picked by hand. */
+    /** Palette keys besides PALETTES: the shop's own colours, one colour picked by hand, and the cover photo's colours. */
     public const PALETTE_ORIGINAL = 'original';
 
     public const PALETTE_MANUAL = 'manual';
+
+    public const PALETTE_AUTO = 'auto';
 
     public const DEFAULT_PALETTE = 'charcoal';
 

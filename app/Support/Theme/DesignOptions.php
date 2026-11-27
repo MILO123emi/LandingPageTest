@@ -2,6 +2,7 @@
 
 namespace App\Support\Theme;
 
+use App\Models\Media;
 use App\Models\Site;
 
 /**
@@ -20,6 +21,13 @@ final class DesignOptions
         $palettes = is_array($theme['colors'] ?? null)
             ? [['key' => ThemeCatalog::PALETTE_ORIGINAL, 'label' => 'Original de la tienda', 'swatch' => self::swatch($original, '--')]]
             : [];
+
+        $cover = CoverPhoto::for($site);
+
+        // First, because the shop's own photo is the default PLAN §7 aims for.
+        if ($cover !== null) {
+            array_unshift($palettes, ['key' => ThemeCatalog::PALETTE_AUTO, 'label' => 'De tus fotos', 'swatch' => self::autoSwatch($site)]);
+        }
 
         foreach (ThemeCatalog::PALETTES as $key => $palette) {
             $palettes[] = ['key' => $key, 'label' => $palette['label'], 'swatch' => self::swatch($palette['colors'])];
@@ -48,6 +56,7 @@ final class DesignOptions
 
         return [
             'palettes' => $palettes,
+            'cover' => self::cover($site, $cover),
             'fonts' => $fonts,
             'gradients' => $gradients,
             'lights' => $lights,
@@ -72,6 +81,34 @@ final class DesignOptions
             'gradient' => is_string($gradient) ? $gradient : 'original',
             'hero_light' => ThemeTokens::heroLight($theme),
         ];
+    }
+
+    /**
+     * The draft's cover photo. The editor reads the colours of an older one stored without them.
+     *
+     * @return array{id: int, url: string, has_colors: bool}|null
+     */
+    public static function cover(Site $site, ?Media $cover = null): ?array
+    {
+        $cover ??= CoverPhoto::for($site);
+
+        return $cover === null ? null : [
+            'id' => $cover->id,
+            'url' => $cover->url(),
+            'has_colors' => PhotoPalette::clean($cover->palette) !== null,
+        ];
+    }
+
+    /**
+     * The palette "De tus fotos" would give now, or null while the cover photo has no colours.
+     *
+     * @return list<string>|null
+     */
+    public static function autoSwatch(Site $site): ?array
+    {
+        $colors = CoverPhoto::colors($site);
+
+        return $colors === null ? null : self::swatch(DerivedPalette::from($colors['primary'], $colors['accent_hue']));
     }
 
     /**

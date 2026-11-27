@@ -1367,6 +1367,13 @@ body.vx-preview {
     box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
 }
 
+/* "De tus fotos" before its colours are read: the cover photo itself. */
+.vx-swatch-photo {
+    background:
+        var(--vx-photo-img) center / cover no-repeat,
+        var(--vx-line);
+}
+
 .vx-manual {
     display: grid;
     gap: 8px;

@@ -7,7 +7,9 @@ use App\Actions\Sites\EditSectionDraft;
 use App\Actions\Sites\PublishSite;
 use App\Actions\Sites\SaveSectionField;
 use App\Actions\Sites\SaveThemeDraft;
+use App\Enums\SectionType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\EditorPhotoColorsRequest;
 use App\Http\Requests\Admin\EditorPhotoRequest;
 use App\Http\Requests\Admin\EditorThemeRequest;
 use App\Http\Requests\Admin\SectionFieldRequest;
@@ -39,7 +41,42 @@ class EditorController extends Controller
             return response()->json(['message' => 'Esto se cambió en otra pestaña. Recargá para ver lo último.'], 409);
         }
 
-        return response()->json(['value' => $request->value(), 'state' => DraftSummary::for($site)]);
+        $answer = ['value' => $request->value()];
+
+        // A new cover photo brings its colours along when "De tus fotos" is chosen.
+        if ($request->section()->type === SectionType::Hero && $request->field() === 'background_media_id') {
+            $answer['design'] = self::cover($site);
+        }
+
+        return response()->json($answer + ['state' => DraftSummary::for($site)]);
+    }
+
+    /** Stores the colours the browser measured on a photo; the cover's colours may follow. */
+    public function colors(EditorPhotoColorsRequest $request, Site $site): JsonResponse
+    {
+        $media = $request->media();
+        $media->forceFill(['palette' => $request->palette()])->save();
+
+        return response()->json(['design' => self::cover($site), 'state' => DraftSummary::for($site)]);
+    }
+
+    /**
+     * What the "Diseño" panel needs after the cover photo or its colours change.
+     *
+     * @return array<string, mixed>
+     */
+    private static function cover(Site $site): array
+    {
+        $changed = SaveThemeDraft::followCover($site);
+        $site = $changed ?? $site;
+        $theme = $site->draft_theme ?? $site->theme ?? [];
+
+        return [
+            'cover' => DesignOptions::cover($site),
+            'auto_swatch' => DesignOptions::autoSwatch($site),
+            'tokens' => $changed === null ? null : ThemeTokens::fromTheme($theme),
+            'choice' => DesignOptions::choice($theme),
+        ];
     }
 
     /** Saves one "Diseño" choice and returns the CSS tokens so the page can repaint at once. */
@@ -103,6 +140,11 @@ class EditorController extends Controller
     {
         try {
             $media = MediaStore::store($site, $request->file('photo'), $request->string('alt')->trim()->toString());
+            $palette = $request->palette();
+
+            if ($palette !== null) {
+                $media->forceFill(['palette' => $palette])->save();
+            }
         } catch (RuntimeException $exception) {
             return response()->json(['message' => $exception->getMessage(), 'errors' => ['photo' => [$exception->getMessage()]]], 422);
         }

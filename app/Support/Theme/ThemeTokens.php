@@ -12,6 +12,7 @@ use App\Models\Site;
  *   palette        "original" | "manual" | ThemeCatalog::PALETTES key
  *   colors         the shop's own colours, used when palette = original
  *   manual         #RRGGBB main colour picked by hand, used when palette = manual
+ *   auto           {primary, accent_hue} PhotoPalette took from the cover photo, used when palette = auto
  *   font           "original" | ThemeCatalog::SELECTABLE_FONT_PAIRS key
  *   font_original  ThemeCatalog::FONT_PAIRS key the shop started with
  *   gradient       ThemeCatalog::GRADIENTS key
@@ -66,6 +67,25 @@ final class ThemeTokens
         return collect($tokens)->map(fn (string $value, string $name): string => "{$name}: {$value}")->implode('; ');
     }
 
+    /**
+     * The colours PhotoPalette picked from the cover photo, when they are still valid.
+     *
+     * @param  array<string, mixed>  $theme
+     * @return array{primary: string, accent_hue: float|null}|null
+     */
+    public static function auto(array $theme): ?array
+    {
+        $auto = is_array($theme['auto'] ?? null) ? $theme['auto'] : [];
+        $primary = self::hex($auto['primary'] ?? null);
+        $hue = $auto['accent_hue'] ?? null;
+
+        if ($primary === null || ! ContrastGuard::primaryReadable($primary)) {
+            return null;
+        }
+
+        return ['primary' => $primary, 'accent_hue' => is_numeric($hue) ? fmod(abs((float) $hue), 360) : null];
+    }
+
     public static function hex(mixed $value): ?string
     {
         return is_string($value) && preg_match('/^#[0-9A-Fa-f]{6}$/', $value) === 1 ? strtoupper($value) : null;
@@ -88,6 +108,12 @@ final class ThemeTokens
 
         if ($palette === ThemeCatalog::PALETTE_MANUAL && $manual !== null && ContrastGuard::primaryReadable($manual)) {
             return DerivedPalette::from($manual);
+        }
+
+        $auto = self::auto($theme);
+
+        if ($palette === ThemeCatalog::PALETTE_AUTO && $auto !== null) {
+            return DerivedPalette::from($auto['primary'], $auto['accent_hue']);
         }
 
         $own = is_array($theme['colors'] ?? null) ? $theme['colors'] : [];

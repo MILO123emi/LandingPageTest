@@ -3,7 +3,9 @@
 namespace App\Actions\Sites;
 
 use App\Models\Site;
+use App\Support\Theme\CoverPhoto;
 use App\Support\Theme\ThemeCatalog;
+use App\Support\Theme\ThemeTokens;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,10 +27,34 @@ final class SaveThemeDraft
                 unset($theme['manual']);
             }
 
+            if (($theme['palette'] ?? null) === ThemeCatalog::PALETTE_AUTO) {
+                $theme['auto'] = CoverPhoto::colors($locked) ?? $theme['auto'] ?? null;
+            } else {
+                unset($theme['auto']);
+            }
+
             $locked->forceFill(['draft_theme' => self::same($theme, $published) ? null : $theme])->save();
 
             return $locked;
         });
+    }
+
+    /**
+     * After the cover photo changes: with "De tus fotos" chosen, the colours follow the new
+     * photo in the draft. Returns the site when the colours changed, null otherwise.
+     */
+    public static function followCover(Site $site): ?Site
+    {
+        $theme = $site->draft_theme ?? $site->theme ?? [];
+
+        if (($theme['palette'] ?? null) !== ThemeCatalog::PALETTE_AUTO) {
+            return null;
+        }
+
+        $before = ThemeTokens::fromTheme($theme);
+        $site = self::handle($site, ['palette' => ThemeCatalog::PALETTE_AUTO]);
+
+        return ThemeTokens::fromTheme($site->draft_theme ?? $site->theme ?? []) === $before ? null : $site;
     }
 
     /**

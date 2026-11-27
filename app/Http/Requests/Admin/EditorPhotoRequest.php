@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Site;
+use App\Support\Theme\PhotoPalette;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** A photo uploaded from the in-place editor into the site's library. */
@@ -21,7 +22,17 @@ class EditorPhotoRequest extends FormRequest
         return [
             'photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:8192', 'dimensions:max_width=8000,max_height=8000'],
             'alt' => ['nullable', 'string', 'max:200'],
+            // The six colours the browser measured (photo-colors.ts), as JSON. Optional: a photo without them still works.
+            'palette' => ['nullable', 'string', 'max:2000', 'json'],
         ];
+    }
+
+    /** @return array<string, array{hex: string, population: int}>|null */
+    public function palette(): ?array
+    {
+        $palette = $this->validated('palette');
+
+        return is_string($palette) ? PhotoPalette::clean(json_decode($palette, true)) : null;
     }
 
     /** @return array<string, string> */

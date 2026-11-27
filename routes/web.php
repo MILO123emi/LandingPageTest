@@ -67,6 +67,7 @@ Route::middleware(['auth', 'password.changed'])->prefix('admin')->group(function
             Route::patch('diseno', [EditorController::class, 'theme'])->middleware('throttle:120,1')->name('theme');
             Route::get('fotos', [EditorController::class, 'media'])->name('media');
             Route::post('fotos', [EditorController::class, 'upload'])->middleware('throttle:20,1')->name('media.store');
+            Route::put('fotos/{media}/colores', [EditorController::class, 'colors'])->middleware('throttle:30,1')->name('media.colors');
             Route::post('publicar', [EditorController::class, 'publish'])->middleware('throttle:10,1')->name('publish');
             Route::post('descartar', [EditorController::class, 'discard'])->middleware('throttle:10,1')->name('discard');
         });

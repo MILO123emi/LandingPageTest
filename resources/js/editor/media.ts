@@ -1,5 +1,6 @@
 // Photos and icons in edit mode: "Cambiar foto" (upload from the phone or pick from the
 // store's library) and "Elegí un ícono" (fixed set rendered by the server).
+import { readPalette } from './photo-colors';
 import type { Saver } from './saver';
 import type { EditorConfig } from './types';
 import { ICONS, el, icon, openSheet, toast } from './ui';
@@ -461,6 +462,13 @@ async function uploadPhoto(
     const name = photo instanceof File ? photo.name : 'foto.jpg';
     body.append('photo', photo, name);
     body.append('alt', alt);
+
+    // Its colours travel with it, for "De tus fotos" in the "Diseño" panel.
+    const palette = await readPalette(photo);
+
+    if (palette) {
+        body.append('palette', JSON.stringify(palette));
+    }
 
     let response: Response;
 
