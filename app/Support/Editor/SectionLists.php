@@ -32,9 +32,15 @@ final class SectionLists
         ],
     ];
 
-    /** @var array<string, array{label: string, options: array<string, string>}> */
+    /**
+     * The first option is the default, so a section saved before it had variants keeps its look.
+     *
+     * @var array<string, array{label: string, options: array<string, string>}>
+     */
     private const VARIANTS = [
+        'hero' => ['label' => 'Diseño', 'options' => ['full' => 'Completa', 'split' => 'Al lado', 'band' => 'Franja']],
         'how_it_works' => ['label' => 'Diseño', 'options' => ['numbers' => 'Números', 'icons' => 'Íconos']],
+        'gallery' => ['label' => 'Diseño', 'options' => ['mosaic' => 'Mosaico', 'grid' => 'Cuadrícula', 'carousel' => 'Carrusel']],
     ];
 
     /** Icons the steps get when the owner switches to icons and has not picked any yet. */

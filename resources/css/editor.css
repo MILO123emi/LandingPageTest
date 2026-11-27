@@ -1528,3 +1528,13 @@ body.vx-preview {
         transition: none;
     }
 }
+
+/* Design panel note that only applies to the "Al lado" cover. */
+.vx-split-only {
+    display: none;
+}
+
+body:has(.hero-split) .vx-split-only {
+    display: block;
+    margin-top: 10px;
+}

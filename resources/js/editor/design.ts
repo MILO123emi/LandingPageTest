@@ -287,6 +287,11 @@ export function initDesign(
                 'Degradado de la portada',
                 'La sombra sobre la foto principal, para que el título se lea.',
                 gradients,
+                el(
+                    'p',
+                    { class: 'vx-help vx-split-only' },
+                    'Con la portada «Al lado» la foto no lleva sombra. El degradado se ve con «Completa» o «Franja».',
+                ),
             ),
             group(
                 'light',

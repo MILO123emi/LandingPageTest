@@ -47,6 +47,38 @@ test('only the fixed variants are accepted', function () {
         ->assertUnprocessable();
 });
 
+test('the cover and the gallery switch between their fixed layouts', function () {
+    $photo = Media::factory()->for($this->site)->create();
+    $gallery = Section::factory()->for($this->site)->type(SectionType::Gallery, [
+        'title' => 'Fotos',
+        'items' => array_fill(0, 3, ['caption' => '', 'media_id' => $photo->id]),
+    ])->create(['position' => 5]);
+
+    editor()->get('/demo-secciones?edit=1')
+        ->assertSee('data-section-variant="full"', false)
+        ->assertSee('data-section-variant="mosaic"', false);
+
+    editor()->patchJson(route('admin.editor.sections.update', [$this->site, $this->hero->id]), ['field' => 'variant', 'value' => 'split', 'previous' => 'full'])->assertOk();
+    editor()->patchJson(route('admin.editor.sections.update', [$this->site, $gallery->id]), ['field' => 'variant', 'value' => 'carousel', 'previous' => 'mosaic'])->assertOk();
+
+    editor()->get('/demo-secciones?edit=1')->assertSee('hero hero-split', false)->assertSee('gallery gallery-carousel', false);
+    auth()->logout();
+    $this->get('/demo-secciones')->assertDontSee('hero-split', false)->assertDontSee('gallery-carousel', false);
+
+    editor()->postJson(route('admin.editor.publish', $this->site))->assertOk();
+    auth()->logout();
+    $this->get('/demo-secciones')->assertSee('hero hero-split', false)->assertSee('gallery gallery-carousel', false);
+});
+
+test('the cover and the gallery accept only their own layouts', function () {
+    $gallery = Section::factory()->for($this->site)->type(SectionType::Gallery, ['items' => []])->create(['position' => 5]);
+
+    editor()->patchJson(route('admin.editor.sections.update', [$this->site, $this->hero->id]), ['field' => 'variant', 'value' => 'carousel'])
+        ->assertUnprocessable();
+    editor()->patchJson(route('admin.editor.sections.update', [$this->site, $gallery->id]), ['field' => 'variant', 'value' => 'split'])
+        ->assertUnprocessable();
+});
+
 test('steps can grow to four and not past it', function () {
     editor()->postJson(route('admin.editor.sections.items.store', [$this->site, $this->steps->id]), ['list' => 'steps'])->assertOk();
     expect($this->steps->fresh()->draft_content['steps'][3])->toBe(['title' => 'Nuevo paso', 'body' => '', 'icon' => 'star']);

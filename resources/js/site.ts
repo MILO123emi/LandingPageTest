@@ -2,7 +2,8 @@
 // Everything is skipped when the visitor prefers reduced motion.
 const header = document.querySelector<HTMLElement>('.site-header');
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const heroImg = document.querySelector<HTMLElement>('.hero-media img');
+// `let`: the editor can swap the cover for a new layout, so the image is looked up again.
+let heroImg = document.querySelector<HTMLElement>('.hero-media img');
 // Inner pages (catalog, product) have no hero behind the header, so it stays solid.
 const solid = document.body.classList.contains('page-solid');
 
@@ -10,6 +11,10 @@ const onScroll = (): void => {
     const y = window.scrollY;
 
     header?.classList.toggle('scrolled', solid || y > 40);
+
+    if (!heroImg?.isConnected) {
+        heroImg = document.querySelector<HTMLElement>('.hero-media img');
+    }
 
     if (heroImg && !reduce && y < window.innerHeight) {
         heroImg.style.transform = `translateY(${y * -0.08}px)`;

@@ -77,8 +77,10 @@ p { margin: 0; text-wrap: pretty; }
 .nav { display: flex; align-items: center; gap: 28px; }
 .nav a:not(.btn) { color: #fff; text-decoration: none; font-weight: 500; font-size: .95rem; }
 .nav .btn { min-height: 42px; padding: 0 18px; font-size: .92rem; }
-.site-header.scrolled { background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent); }
-.site-header.scrolled .brand, .site-header.scrolled .nav a:not(.btn) { color: var(--ink); }
+/* "Al lado" puts the cover text on the page background, so the header is solid from the top. */
+.site-header.scrolled, body:has(.hero-split) .site-header { background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent); }
+.site-header.scrolled .brand, .site-header.scrolled .nav a:not(.btn),
+body:has(.hero-split) .site-header .brand, body:has(.hero-split) .site-header .nav a:not(.btn) { color: var(--ink); }
 @media (max-width: 720px) { .nav a:not(.btn) { display: none; } }
 
 /* Hero */
@@ -307,3 +309,41 @@ p { margin: 0; text-wrap: pretty; }
 /* "Cómo funciona" with icons instead of numbers (variant chosen by the owner). */
 .steps-icons li::before { content: none; }
 .steps-icons .step-icon { width: 56px; height: 56px; padding: 13px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+
+/* Cover layouts chosen by the owner. "Franja": a shorter cover, so the next section shows sooner. */
+.hero-band { min-height: min(72svh, 760px); }
+.hero-band h1 { font-size: clamp(2.6rem, 6.4vw, 5.2rem); }
+
+/* "Al lado": text on the page background, photo beside it (above it on a phone). */
+.hero-split { display: grid; align-items: stretch; min-height: 0; padding-top: 72px; background: var(--bg); color: var(--ink); }
+.hero-split::after { content: none; }
+.hero-split .hero-media { position: relative; inset: auto; min-height: 52svh; overflow: clip; }
+.hero-split .hero-media > img, .hero-split .hero-media > .ph { position: absolute; inset: 0; width: 100%; }
+.hero-split .wrap { padding-block: clamp(32px, 6vw, 56px) clamp(48px, 8vw, 72px); }
+.hero-split h1 { font-size: clamp(2.5rem, 5.2vw, 4.8rem); }
+.hero-split p { color: var(--muted); }
+.hero-split .eyebrow { color: var(--primary); }
+.hero-split .btn-light { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 18%, transparent); }
+.hero-split .btn-light:hover { background: var(--surface); }
+@media (min-width: 900px) {
+  .hero-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: min(100svh, 920px); padding-top: 0; }
+  .hero-split .hero-media { grid-column: 2; grid-row: 1; min-height: 0; }
+  .hero-split .wrap { grid-column: 1; grid-row: 1; align-self: center; width: auto; margin: 0; padding: 120px clamp(32px, 5vw, 72px) 72px max(var(--gutter), calc((100vw - var(--max)) / 2)); }
+}
+
+/* Gallery layouts chosen by the owner. "Cuadrícula": equal squares. */
+.gallery-grid { grid-auto-rows: auto; }
+.gallery-grid > :first-child, .gallery-carousel > :first-child { grid-row: auto; }
+.gallery-grid > figure { aspect-ratio: 1; }
+
+/* "Carrusel": one row that scrolls sideways and reaches the screen edge. */
+.gallery-carousel {
+  display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+  --bleed: max(var(--gutter), calc((100vw - var(--max)) / 2)); /* distance from the .wrap edge to the screen edge */
+  margin-inline: calc(-1 * var(--bleed)); padding: 4px var(--bleed) 12px; scroll-padding-inline: var(--bleed);
+  scrollbar-width: thin;
+}
+/* 100vw counts the scrollbar on some systems: never let the bleed scroll the page sideways. */
+.section:has(.gallery-carousel) { overflow-x: clip; }
+.gallery-carousel > figure { flex: 0 0 min(78%, 360px); aspect-ratio: 4 / 5; scroll-snap-align: start; }
+.gallery-carousel:focus-visible { outline-offset: -3px; }

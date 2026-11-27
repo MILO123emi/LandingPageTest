@@ -24,6 +24,7 @@ final class SectionFields
             'title' => ['label' => 'Título', 'max' => 60, 'required' => true],
             'subtitle' => ['label' => 'Subtítulo', 'max' => 160],
             'cta_label' => ['label' => 'Botón', 'max' => 30, 'required' => true],
+            'variant' => ['label' => 'Diseño', 'max' => 0, 'kind' => 'choice', 'required' => true],
         ],
         'slogan' => [
             'text' => ['label' => 'Lema', 'max' => 80, 'required' => true],
@@ -55,6 +56,7 @@ final class SectionFields
             'title' => ['label' => 'Título', 'max' => 60, 'required' => true],
             'items.*.caption' => ['label' => 'Pie de foto', 'max' => 80],
             'items.*.media_id' => ['label' => 'Foto de la galería', 'max' => 0, 'kind' => 'media', 'required' => true],
+            'variant' => ['label' => 'Diseño', 'max' => 0, 'kind' => 'choice', 'required' => true],
         ],
         'location' => [
             'title' => ['label' => 'Título', 'max' => 60, 'required' => true],

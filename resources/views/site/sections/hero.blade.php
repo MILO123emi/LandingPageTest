@@ -5,8 +5,9 @@
         'location' => '#ubicacion',
         default => $page->has(\App\Enums\SectionType::FeaturedProducts) ? '#productos' : ($page->catalogUrl() ?? '#contacto'),
     };
+    $variant = \App\Support\Editor\SectionLists::variant($section->type, $content);
 @endphp
-<section class="hero">
+<section class="hero{{ $variant !== 'full' ? ' hero-'.$variant : '' }}">
     <div class="hero-media">
         <x-site.img :media="$page->mediaFor($content['background_media_id'] ?? null)" :eager="true" sizes="100vw" :section="$section" field="background_media_id" />
     </div>
