@@ -70,6 +70,9 @@ Route::middleware(['auth', 'password.changed'])->prefix('admin')->group(function
             Route::put('fotos/{media}/colores', [EditorController::class, 'colors'])->middleware('throttle:30,1')->name('media.colors');
             Route::post('publicar', [EditorController::class, 'publish'])->middleware('throttle:10,1')->name('publish');
             Route::post('descartar', [EditorController::class, 'discard'])->middleware('throttle:10,1')->name('discard');
+            Route::get('historial', [EditorController::class, 'history'])->name('history');
+            Route::post('historial/{revision}', [EditorController::class, 'restore'])
+                ->whereNumber('revision')->middleware('throttle:10,1')->name('history.restore');
         });
 
         Route::get('ajustes', [SiteSettingsController::class, 'edit'])->name('admin.settings.edit');

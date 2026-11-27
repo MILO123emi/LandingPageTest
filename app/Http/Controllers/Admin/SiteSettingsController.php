@@ -84,9 +84,9 @@ class SiteSettingsController extends Controller
         return response()->json([...$coordinates, 'embed' => SiteLinks::mapEmbed($coordinates)]);
     }
 
-    public function publish(Site $site): RedirectResponse
+    public function publish(Request $request, Site $site): RedirectResponse
     {
-        PublishSite::handle($site);
+        PublishSite::handle($site, $request->user());
         $this->toast('Listo: tus cambios ya se ven en el sitio.');
 
         return back();

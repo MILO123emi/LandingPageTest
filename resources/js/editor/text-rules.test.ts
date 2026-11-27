@@ -3,6 +3,7 @@ import {
     changesLabel,
     charCount,
     counterState,
+    versionOf,
     fit,
     normalize,
 } from './text-rules';
@@ -46,5 +47,19 @@ describe('changesLabel', () => {
         expect(changesLabel(0)).toBe('Todo publicado');
         expect(changesLabel(1)).toBe('1 cambio sin publicar');
         expect(changesLabel(3)).toBe('3 cambios sin publicar');
+    });
+});
+
+describe('versionOf', () => {
+    it('reads well inside a sentence', () => {
+        expect(versionOf('Hoy, 3:05 p. m.')).toBe(
+            'la versión de hoy, 3:05 p. m.',
+        );
+        expect(versionOf('Ayer, 9:40 a. m.')).toBe(
+            'la versión de ayer, 9:40 a. m.',
+        );
+        expect(versionOf('12 de noviembre, 4:00 p. m.')).toBe(
+            'la versión del 12 de noviembre, 4:00 p. m.',
+        );
     });
 });

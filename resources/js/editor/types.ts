@@ -44,6 +44,9 @@ export type EditorConfig = {
         state: string;
         publish: string;
         discard: string;
+        history: string;
+        /** The revision id replaces `__ID__`. */
+        restore: string;
         media: string;
         order: string;
         visibility: string;

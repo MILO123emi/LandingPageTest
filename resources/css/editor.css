@@ -477,6 +477,85 @@ body.vx-preview {
     margin-top: 4px;
 }
 
+/* ---- History ------------------------------------------------------------------ */
+.vx-history {
+    margin-top: 16px;
+}
+
+.vx-history[aria-busy='true'] .vx-history-msg {
+    animation: vx-pulse 1.2s var(--vx-ease) infinite alternate;
+}
+
+@keyframes vx-pulse {
+    to {
+        opacity: 0.45;
+    }
+}
+
+.vx-history-list {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--vx-line);
+    border-radius: 16px;
+}
+
+.vx-history-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 12px 14px;
+}
+
+.vx-history-item + .vx-history-item {
+    border-top: 1px solid var(--vx-line);
+}
+
+.vx-history-item.is-live {
+    background: color-mix(in srgb, var(--vx) 6%, transparent);
+}
+
+.vx-history-item:first-child {
+    border-radius: 16px 16px 0 0;
+}
+
+.vx-history-info {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 200px;
+}
+
+.vx-history-info strong {
+    overflow-wrap: anywhere;
+}
+
+.vx-history-info span {
+    color: var(--vx-muted);
+    font-size: 0.88rem;
+}
+
+.vx-history-live {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--vx) 14%, white);
+    color: #0047b3;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.vx-history .vx-error + .vx-btn {
+    margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vx-history[aria-busy='true'] .vx-history-msg {
+        animation: none;
+    }
+}
+
 .vx-dialog-actions {
     display: flex;
     flex-wrap: wrap;

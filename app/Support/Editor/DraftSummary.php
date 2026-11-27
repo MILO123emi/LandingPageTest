@@ -16,6 +16,29 @@ final class DraftSummary
     /** @return array{count: int, changes: list<string>} */
     public static function for(Site $site): array
     {
+        $changes = self::pageChanges($site);
+        $products = Product::query()->drafted()->count();
+
+        if ($products > 0) {
+            $changes[] = $products === 1 ? '1 producto' : "{$products} productos";
+        }
+
+        $categories = Category::query()->drafted()->count();
+
+        if ($categories > 0) {
+            $changes[] = $categories === 1 ? '1 categoría' : "{$categories} categorías";
+        }
+
+        return ['count' => count($changes), 'changes' => $changes];
+    }
+
+    /**
+     * Pending changes of the page itself (sections, settings, theme): what a revision keeps.
+     *
+     * @return list<string>
+     */
+    public static function pageChanges(Site $site): array
+    {
         $drafted = Section::query()->drafted()->orderBy('position')->orderBy('id')->get();
 
         // Moving one section shifts the others: that reads as one change, "the order".
@@ -32,22 +55,10 @@ final class DraftSummary
             $changes[] = 'Datos de contacto y ajustes';
         }
 
-        $products = Product::query()->drafted()->count();
-
-        if ($products > 0) {
-            $changes[] = $products === 1 ? '1 producto' : "{$products} productos";
-        }
-
-        $categories = Category::query()->drafted()->count();
-
-        if ($categories > 0) {
-            $changes[] = $categories === 1 ? '1 categoría' : "{$categories} categorías";
-        }
-
         if ($site->draft_theme !== null) {
             $changes[] = 'Diseño';
         }
 
-        return ['count' => count($changes), 'changes' => $changes];
+        return $changes;
     }
 }

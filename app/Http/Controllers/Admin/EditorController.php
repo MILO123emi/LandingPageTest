@@ -7,6 +7,7 @@ use App\Actions\Sites\EditSectionDraft;
 use App\Actions\Sites\PublishSite;
 use App\Actions\Sites\SaveSectionField;
 use App\Actions\Sites\SaveThemeDraft;
+use App\Actions\Sites\SiteHistory;
 use App\Enums\SectionType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\EditorPhotoColorsRequest;
@@ -18,11 +19,14 @@ use App\Http\Requests\Admin\SectionOrderRequest;
 use App\Http\Requests\Admin\SectionVisibilityRequest;
 use App\Models\Media;
 use App\Models\Site;
+use App\Models\SiteRevision;
 use App\Support\Editor\DraftSummary;
 use App\Support\MediaStore;
 use App\Support\Theme\DesignOptions;
 use App\Support\Theme\ThemeTokens;
+use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use RuntimeException;
 
 /** JSON endpoints of the in-place editor (`/{tienda}?edit=1`). Everything goes to the draft. */
@@ -158,11 +162,54 @@ class EditorController extends Controller
         return ['id' => $media->id, 'url' => $media->url(), 'alt' => $media->alt];
     }
 
-    public function publish(Site $site): JsonResponse
+    public function publish(Request $request, Site $site): JsonResponse
     {
-        PublishSite::handle($site);
+        PublishSite::handle($site, $request->user());
 
         return response()->json(['state' => DraftSummary::for($site->refresh())]);
+    }
+
+    /** The published versions, newest first. The first one is what customers see now. */
+    public function history(Site $site): JsonResponse
+    {
+        $revisions = SiteRevision::query()->with('user:id,name')->orderByDesc('id')->get();
+
+        return response()->json(['revisions' => $revisions->values()->map(fn (SiteRevision $revision, int $index): array => [
+            'id' => $revision->id,
+            'when' => self::when($revision->created_at),
+            'by' => $revision->user?->name,
+            'note' => $revision->note ?? 'Versión anterior',
+            'live' => $index === 0,
+        ])->all()]);
+    }
+
+    public function restore(Site $site, int $revision): JsonResponse
+    {
+        SiteHistory::restore($site, SiteRevision::query()->findOrFail($revision));
+
+        return response()->json(['state' => DraftSummary::for($site->refresh())]);
+    }
+
+    /** "Hoy, 3:05 p. m.", "Ayer, 9:40 a. m." or "12 de noviembre, 4:00 p. m." in Honduras time. */
+    private static function when(?CarbonInterface $at): string
+    {
+        if ($at === null) {
+            return '';
+        }
+
+        $timezone = (string) config('vitrina.display_timezone');
+        $local = $at->copy()->setTimezone($timezone)->locale('es');
+        $today = now($timezone)->startOfDay();
+        $time = $local->format('g:i').($local->format('A') === 'AM' ? ' a. m.' : ' p. m.');
+
+        $day = match (true) {
+            $local->greaterThanOrEqualTo($today) => 'Hoy',
+            $local->greaterThanOrEqualTo($today->copy()->subDay()) => 'Ayer',
+            $local->year === $today->year => $local->isoFormat('D [de] MMMM'),
+            default => $local->isoFormat('D [de] MMMM [de] YYYY'),
+        };
+
+        return "{$day}, {$time}";
     }
 
     public function discard(Site $site): JsonResponse

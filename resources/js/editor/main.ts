@@ -2,6 +2,7 @@
 // manage permission: the page is rendered from the draft and editable texts carry data-edit.
 import { initCatalog } from './catalog';
 import { initDesign } from './design';
+import { openHistory, restoredNotice } from './history';
 import { initMedia } from './media';
 import { initSections } from './sections';
 import { Saver, request } from './saver';
@@ -66,6 +67,11 @@ function start(config: EditorConfig): void {
     const moreMenu = el(
         'div',
         { class: 'vx-menu', id: 'vx-more-menu', hidden: true },
+        el(
+            'button',
+            { class: 'vx-menu-item', type: 'button', 'data-action': 'history' },
+            'Historial',
+        ),
         el(
             'button',
             { class: 'vx-menu-item', type: 'button', 'data-action': 'discard' },
@@ -536,6 +542,17 @@ function start(config: EditorConfig): void {
     });
 
     moreMenu
+        .querySelector('[data-action="history"]')
+        ?.addEventListener('click', () => {
+            openMenu(false);
+            openHistory(
+                config,
+                saver,
+                () => state.count > 0 || saver.hasPending(),
+            );
+        });
+
+    moreMenu
         .querySelector('[data-action="discard"]')
         ?.addEventListener('click', async () => {
             openMenu(false);
@@ -662,8 +679,11 @@ function start(config: EditorConfig): void {
     });
 
     renderStatus();
+    const restoredVersion = restoredNotice();
 
-    if (restored.length > 0) {
+    if (restoredVersion) {
+        toast(restoredVersion);
+    } else if (restored.length > 0) {
         toast('Recuperamos cambios que no se habían guardado.');
     } else if (!seenHint()) {
         toast(

@@ -29,6 +29,8 @@ final class EditorConfig
                 'visibility' => route('admin.editor.sections.visibility', [$site, '__ID__']),
                 'items' => route('admin.editor.sections.items.store', [$site, '__ID__']),
                 'discard' => route('admin.editor.discard', $site),
+                'history' => route('admin.editor.history', $site),
+                'restore' => route('admin.editor.history.restore', [$site, '__ID__']),
                 'products' => route('admin.editor.products.store', $site),
                 'product' => route('admin.editor.products.update', [$site, '__ID__']),
                 'categories' => route('admin.editor.categories.store', $site),

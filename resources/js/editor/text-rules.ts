@@ -47,3 +47,15 @@ export function changesLabel(count: number): string {
         ? '1 cambio sin publicar'
         : `${count} cambios sin publicar`;
 }
+
+/**
+ * A history date inside a sentence: "la versión de hoy, 3:05 p. m." or "la versión del
+ * 12 de noviembre, 4:00 p. m.". The label already ends with "m.", so no period goes after it.
+ */
+export function versionOf(when: string): string {
+    if (/^\d/.test(when)) {
+        return `la versión del ${when}`;
+    }
+
+    return `la versión de ${when.charAt(0).toLowerCase()}${when.slice(1)}`;
+}
