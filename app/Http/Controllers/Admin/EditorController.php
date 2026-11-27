@@ -6,8 +6,10 @@ use App\Actions\Sites\DiscardSiteDraft;
 use App\Actions\Sites\EditSectionDraft;
 use App\Actions\Sites\PublishSite;
 use App\Actions\Sites\SaveSectionField;
+use App\Actions\Sites\SaveThemeDraft;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\EditorPhotoRequest;
+use App\Http\Requests\Admin\EditorThemeRequest;
 use App\Http\Requests\Admin\SectionFieldRequest;
 use App\Http\Requests\Admin\SectionItemRequest;
 use App\Http\Requests\Admin\SectionOrderRequest;
@@ -16,6 +18,8 @@ use App\Models\Media;
 use App\Models\Site;
 use App\Support\Editor\DraftSummary;
 use App\Support\MediaStore;
+use App\Support\Theme\DesignOptions;
+use App\Support\Theme\ThemeTokens;
 use Illuminate\Http\JsonResponse;
 use RuntimeException;
 
@@ -36,6 +40,19 @@ class EditorController extends Controller
         }
 
         return response()->json(['value' => $request->value(), 'state' => DraftSummary::for($site)]);
+    }
+
+    /** Saves one "Diseño" choice and returns the CSS tokens so the page can repaint at once. */
+    public function theme(EditorThemeRequest $request, Site $site): JsonResponse
+    {
+        $site = SaveThemeDraft::handle($site, $request->changes());
+        $theme = $site->draft_theme ?? $site->theme ?? [];
+
+        return response()->json([
+            'tokens' => ThemeTokens::fromTheme($theme),
+            'choice' => DesignOptions::choice($theme),
+            'state' => DraftSummary::for($site),
+        ]);
     }
 
     public function addItem(SectionItemRequest $request, Site $site): JsonResponse

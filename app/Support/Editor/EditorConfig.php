@@ -4,6 +4,7 @@ namespace App\Support\Editor;
 
 use App\Models\Category;
 use App\Models\Site;
+use App\Support\Theme\DesignOptions;
 
 /**
  * What the in-place editor script needs, printed as JSON in #vx-config. Shared by the landing
@@ -33,7 +34,9 @@ final class EditorConfig
                 'categories' => route('admin.editor.categories.store', $site),
                 'category' => route('admin.editor.categories.update', [$site, '__ID__']),
                 'categoryMove' => route('admin.editor.categories.move', [$site, '__ID__']),
+                'theme' => route('admin.editor.theme', $site),
             ],
+            'design' => DesignOptions::for($site),
             'catalog' => [
                 'categories' => array_values(DraftCatalog::categories()
                     ->map(fn (Category $category): array => ['id' => $category->id, 'name' => $category->name])

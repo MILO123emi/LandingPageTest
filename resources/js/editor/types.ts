@@ -1,5 +1,27 @@
 export type DraftState = { count: number; changes: string[] };
 
+export type DesignChoice = {
+    palette: string;
+    manual: string | null;
+    font: string;
+    gradient: string;
+    hero_light: string;
+};
+
+export type DesignOptions = {
+    palettes: { key: string; label: string; swatch: string[] }[];
+    fonts: {
+        key: string;
+        label: string;
+        head: string;
+        body: string;
+        weight: number;
+    }[];
+    gradients: { key: string; label: string; css: string }[];
+    lights: { key: string; label: string; filter: string }[];
+    choice: DesignChoice;
+};
+
 export type EditorConfig = {
     site: string;
     publicUrl: string;
@@ -19,7 +41,9 @@ export type EditorConfig = {
         categories: string;
         category: string;
         categoryMove: string;
+        theme: string;
     };
+    design: DesignOptions;
     catalog: {
         categories: { id: number; name: string }[];
         catalogUrl: string;

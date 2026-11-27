@@ -9,11 +9,13 @@ use App\Models\Site;
  * ThemeCatalog or is a validated #RRGGBB colour, so the output is safe inside <style>.
  *
  * Theme JSON (sites.theme / sites.draft_theme):
- *   palette        "original" | ThemeCatalog::PALETTES key
+ *   palette        "original" | "manual" | ThemeCatalog::PALETTES key
  *   colors         the shop's own colours, used when palette = original
+ *   manual         #RRGGBB main colour picked by hand, used when palette = manual
  *   font           "original" | ThemeCatalog::SELECTABLE_FONT_PAIRS key
  *   font_original  ThemeCatalog::FONT_PAIRS key the shop started with
  *   gradient       ThemeCatalog::GRADIENTS key
+ *   hero_light     ThemeCatalog::HERO_LIGHTS key, brightness of the cover photo
  *   overlay        #RRGGBB used by the "original" gradient
  *   door_button    "primary" | "accent", colour of the button on the home page card
  */
@@ -52,6 +54,7 @@ final class ThemeTokens
             '--head-track' => $font['track'],
             '--hero-weight' => (string) $font['hero_weight'],
             '--hero-overlay' => self::gradient($theme, $overlay),
+            '--hero-filter' => ThemeCatalog::HERO_LIGHTS[self::heroLight($theme)]['filter'],
             '--door-bg' => $doorAccent ? 'var(--accent)' : 'var(--primary)',
             '--door-ink' => $doorAccent ? 'var(--ink)' : 'var(--on-primary)',
         ];
@@ -81,6 +84,12 @@ final class ThemeTokens
             return ThemeCatalog::PALETTES[$palette]['colors'];
         }
 
+        $manual = self::hex($theme['manual'] ?? null);
+
+        if ($palette === ThemeCatalog::PALETTE_MANUAL && $manual !== null && ContrastGuard::primaryReadable($manual)) {
+            return DerivedPalette::from($manual);
+        }
+
         $own = is_array($theme['colors'] ?? null) ? $theme['colors'] : [];
         $colors = [];
 
@@ -108,6 +117,14 @@ final class ThemeTokens
         return is_string($original) && isset(ThemeCatalog::FONT_PAIRS[$original])
             ? ThemeCatalog::FONT_PAIRS[$original]
             : ThemeCatalog::FONT_PAIRS[ThemeCatalog::DEFAULT_FONT_PAIR];
+    }
+
+    /** @param array<string, mixed> $theme */
+    public static function heroLight(array $theme): string
+    {
+        $light = $theme['hero_light'] ?? null;
+
+        return is_string($light) && isset(ThemeCatalog::HERO_LIGHTS[$light]) ? $light : ThemeCatalog::DEFAULT_HERO_LIGHT;
     }
 
     /** @param array<string, mixed> $theme */

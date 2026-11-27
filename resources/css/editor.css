@@ -351,6 +351,7 @@ body.vx-editing {
 
 /* ---- Preview: everything of the editor hides -------------------------------- */
 .vx-preview .vx-dock,
+.vx-preview .vx-design,
 .vx-preview .vx-counter,
 .vx-preview .vx-field-error {
     display: none !important;
@@ -1233,4 +1234,290 @@ body.vx-preview {
     margin-top: 16px;
     padding-top: 16px;
     border-top: 1px solid var(--vx-line);
+}
+
+/* ---- "Diseño" panel ----------------------------------------------------------
+   Beside the page on wide screens, a bottom sheet on phones. No backdrop: the owner
+   watches her own page change. */
+.vx-design {
+    position: fixed;
+    z-index: 1001;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: 400px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.06),
+        0 20px 60px rgb(0 0 0 / 0.22);
+    transform: translateX(calc(100% + 24px));
+    transition: transform 0.26s var(--vx-ease);
+}
+
+.vx-design.open {
+    transform: none;
+}
+
+.vx-design-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 12px 12px 20px;
+    border-bottom: 1px solid var(--vx-line);
+}
+
+/* The page styles h2/h3 with the shop's letters; the panel keeps its own. */
+.vx-design h2,
+.vx-design h3 {
+    font-family: inherit;
+    letter-spacing: 0;
+    color: var(--vx-ink);
+}
+
+.vx-design-head h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.vx-design-body {
+    display: grid;
+    gap: 28px;
+    padding: 20px 20px 28px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.vx-design[aria-busy='true'] .vx-choice[aria-pressed='true'] {
+    cursor: progress;
+}
+
+.vx-group {
+    display: grid;
+    gap: 10px;
+}
+
+.vx-group h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.vx-help {
+    margin: -6px 0 2px;
+    color: var(--vx-muted);
+    font-size: 0.875rem;
+}
+
+.vx-choice {
+    display: grid;
+    gap: 8px;
+    min-height: 48px;
+    padding: 10px;
+    border: 2px solid var(--vx-line);
+    border-radius: 16px;
+    background: #fff;
+    color: var(--vx-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        border-color 0.15s var(--vx-ease),
+        box-shadow 0.15s var(--vx-ease),
+        transform 0.15s var(--vx-ease);
+}
+
+.vx-choice:hover {
+    border-color: #b9b9c2;
+}
+
+.vx-choice:active {
+    transform: scale(0.98);
+}
+
+.vx-choice[aria-pressed='true'] {
+    border-color: var(--vx);
+    box-shadow: 0 0 0 3px rgb(10 102 255 / 0.2);
+}
+
+.vx-choice-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.vx-swatches,
+.vx-fonts,
+.vx-photos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.vx-swatch {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    height: 34px;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+.vx-manual {
+    display: grid;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 12px;
+    border: 2px dashed var(--vx-line);
+    border-radius: 16px;
+}
+
+.vx-manual.is-on {
+    border-style: solid;
+    border-color: var(--vx);
+}
+
+.vx-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.vx-picker {
+    width: 100%;
+    height: 48px;
+    padding: 4px;
+    border: 1.5px solid var(--vx-line);
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.vx-warn {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fff4dc;
+    color: #7a4a00;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.vx-aa {
+    font-size: 2rem;
+    line-height: 1.1;
+    color: var(--vx-ink);
+}
+
+.vx-font-sample {
+    margin-top: -4px;
+    color: var(--vx-muted);
+    font-size: 0.8rem;
+}
+
+.vx-photos-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.vx-photos .vx-choice {
+    padding: 6px 6px 10px;
+}
+
+.vx-photo {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: 72px;
+    padding: 8px 10px;
+    overflow: hidden;
+    border-radius: 10px;
+    isolation: isolate;
+}
+
+/* As on the cover: the light filters the photo only, the gradient sits on top. */
+.vx-photo::before,
+.vx-photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
+.vx-photo::before {
+    background: var(--vx-photo-img) center / cover;
+    filter: var(--vx-photo-filter, none);
+}
+
+.vx-photo::after {
+    background: var(--vx-photo-grad);
+}
+
+.vx-photo b {
+    color: #fff;
+    font:
+        800 1rem system-ui,
+        sans-serif;
+}
+
+.vx-photos-4 .vx-photo {
+    height: 56px;
+}
+
+.vx-photos-4 .vx-photo b {
+    display: none;
+}
+
+@media (min-width: 721px) {
+    .vx-design-open .vx-dock {
+        left: 12px;
+        transform: none;
+        width: calc(100% - 436px);
+    }
+}
+
+@media (max-width: 720px) {
+    .vx-design {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-height: 62svh;
+        border-radius: 22px 22px 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+        transform: translateY(105%);
+    }
+
+    .vx-design-open .vx-dock {
+        display: none;
+    }
+
+    .vx-design-open.vx-editing {
+        padding-bottom: 62svh;
+    }
+
+    /* Four buttons fit in 375 px: the lighter two stack their icon over the label. */
+    .vx-dock-actions {
+        grid-template-columns: auto auto 1fr auto;
+    }
+
+    .vx-btn-tile {
+        flex-direction: column;
+        gap: 2px;
+        min-height: 52px;
+        padding: 0 10px;
+        border-radius: 16px;
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vx-design,
+    .vx-choice {
+        transition: none;
+    }
 }

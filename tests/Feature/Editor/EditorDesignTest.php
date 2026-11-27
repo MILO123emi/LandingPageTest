@@ -1,0 +1,109 @@
+<?php
+
+use App\Enums\SectionType;
+use App\Models\Section;
+use App\Models\Site;
+use App\Models\User;
+use Illuminate\Testing\TestResponse;
+
+beforeEach(function () {
+    [$this->site, $this->other] = Site::factory()->count(2)->create();
+    $this->site->update([
+        'path' => 'demo-diseno',
+        'theme' => ['palette' => 'original', 'colors' => ['primary' => '#123456'], 'font' => 'original', 'font_original' => 'warm', 'gradient' => 'suave'],
+    ]);
+    $this->owner = User::factory()->create();
+    $this->owner->sites()->attach($this->site);
+    Section::factory()->for($this->site)->type(SectionType::Hero, ['title' => 'Hola'])->create(['position' => 1]);
+});
+
+function designer(array $body): TestResponse
+{
+    return test()->actingAs(test()->owner)->patchJson(route('admin.editor.theme', test()->site), $body);
+}
+
+test('a palette goes to the draft and comes back as tokens', function () {
+    designer(['palette' => 'ocean'])
+        ->assertOk()
+        ->assertJsonPath('tokens.--primary', '#0B5C8C')
+        ->assertJsonPath('choice.palette', 'ocean')
+        ->assertJsonPath('state.changes', ['Diseño']);
+
+    expect($this->site->fresh())
+        ->draft_theme->palette->toBe('ocean')
+        ->theme->palette->toBe('original');
+});
+
+test('customers keep the published theme until it is published', function () {
+    designer(['palette' => 'ocean', 'font' => 'classic', 'hero_light' => 'dark'])->assertOk();
+
+    $this->get('/demo-diseno')->assertSee('--primary: #123456', false)->assertDontSee('#0B5C8C', false);
+    $this->actingAs($this->owner)->get('/demo-diseno?edit=1')
+        ->assertSee('--primary: #0B5C8C', false)
+        ->assertSee('--hero-filter: brightness(.7)', false)
+        ->assertSee('DM Serif Display', false);
+});
+
+test('going back to the published choices clears the draft', function () {
+    designer(['palette' => 'ocean'])->assertOk();
+    designer(['palette' => 'original'])->assertOk()->assertJsonPath('state.count', 0);
+
+    expect($this->site->fresh()->draft_theme)->toBeNull();
+});
+
+test('a readable colour picked by hand builds a whole readable palette', function () {
+    designer(['palette' => 'manual', 'manual' => '#7a1f5c'])
+        ->assertOk()
+        ->assertJsonPath('tokens.--primary', '#7A1F5C')
+        ->assertJsonPath('tokens.--on-primary', '#FFFFFF')
+        ->assertJsonPath('choice.manual', '#7A1F5C');
+
+    designer(['palette' => 'citrus'])->assertOk()->assertJsonPath('choice.manual', null);
+    expect($this->site->fresh()->draft_theme)->not->toHaveKey('manual');
+});
+
+test('a colour that makes the text hard to read is refused', function () {
+    designer(['palette' => 'manual', 'manual' => '#F5D90A'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['manual' => 'difícil de leer']);
+
+    expect($this->site->fresh()->draft_theme)->toBeNull();
+});
+
+test('only names from the closed lists are accepted', function (array $body) {
+    designer($body)->assertUnprocessable();
+})->with([
+    'unknown palette' => [['palette' => 'neon']],
+    'free css colour' => [['palette' => 'manual', 'manual' => 'red; background:url(x)']],
+    'manual without the manual palette' => [['palette' => 'ocean', 'manual' => '#7A1F5C']],
+    'font outside the panel' => [['font' => 'bold']],
+    'unknown gradient' => [['gradient' => 'linear-gradient(red, blue)']],
+    'unknown light' => [['hero_light' => 'blinding']],
+    'nothing' => [[]],
+]);
+
+test('only the owners of the site can change its design', function () {
+    $this->patchJson(route('admin.editor.theme', $this->site), ['palette' => 'ocean'])->assertNotFound();
+    $this->actingAs($this->owner)->patchJson(route('admin.editor.theme', $this->other), ['palette' => 'ocean'])->assertForbidden();
+
+    expect($this->other->fresh()->draft_theme)->toBeNull();
+});
+
+test('the editor config lists the panel options and the current choice', function () {
+    designer(['gradient' => 'noche'])->assertOk();
+
+    $this->actingAs($this->owner)->get('/demo-diseno?edit=1')
+        ->assertSee('"theme":', false)
+        ->assertSee('"Original de la tienda"', false)
+        ->assertSee('"gradient":"noche"', false);
+});
+
+test('publishing and discarding carry the design', function () {
+    designer(['palette' => 'sand'])->assertOk();
+    $this->actingAs($this->owner)->postJson(route('admin.editor.publish', $this->site))->assertOk();
+    expect($this->site->fresh())->theme->palette->toBe('sand')->draft_theme->toBeNull();
+
+    designer(['palette' => 'ocean'])->assertOk();
+    $this->actingAs($this->owner)->postJson(route('admin.editor.discard', $this->site))->assertOk();
+    expect($this->site->fresh())->theme->palette->toBe('sand')->draft_theme->toBeNull();
+});

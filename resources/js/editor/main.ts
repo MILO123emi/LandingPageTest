@@ -1,6 +1,7 @@
 // In-place editor of a landing (`/{tienda}?edit=1`). Loaded only for an owner with the
 // manage permission: the page is rendered from the draft and editable texts carry data-edit.
 import { initCatalog } from './catalog';
+import { initDesign } from './design';
 import { initMedia } from './media';
 import { initSections } from './sections';
 import { Saver, request } from './saver';
@@ -44,9 +45,15 @@ function start(config: EditorConfig): void {
         el('span', {}, 'Salir'),
     );
     exit.setAttribute('aria-label', 'Salir del modo edición');
+    const designButton = el(
+        'button',
+        { class: 'vx-btn vx-btn-tile', type: 'button' },
+        icon(ICONS.palette),
+        el('span', {}, 'Diseño'),
+    );
     const preview = el(
         'button',
-        { class: 'vx-btn', type: 'button' },
+        { class: 'vx-btn vx-btn-tile', type: 'button' },
         icon(ICONS.eye),
         el('span', {}, 'Vista previa'),
     );
@@ -83,6 +90,7 @@ function start(config: EditorConfig): void {
         el(
             'div',
             { class: 'vx-dock-actions' },
+            designButton,
             preview,
             publish,
             el('div', { class: 'vx-more' }, more, moreMenu),
@@ -440,6 +448,8 @@ function start(config: EditorConfig): void {
         state: setState,
     });
     initCatalog(config, saver, media, setState);
+    const design = initDesign(config, { state: setState });
+    designButton.addEventListener('click', () => design.open());
 
     // ---- Links: the page stays put while editing ----------------------------------
     let linkHintAt = 0;

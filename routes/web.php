@@ -64,6 +64,7 @@ Route::middleware(['auth', 'password.changed'])->prefix('admin')->group(function
                 Route::post('categorias/{category}/mover', [EditorCatalogController::class, 'moveCategory'])->name('categories.move');
                 Route::delete('categorias/{category}', [EditorCatalogController::class, 'destroyCategory'])->name('categories.destroy');
             });
+            Route::patch('diseno', [EditorController::class, 'theme'])->middleware('throttle:120,1')->name('theme');
             Route::get('fotos', [EditorController::class, 'media'])->name('media');
             Route::post('fotos', [EditorController::class, 'upload'])->middleware('throttle:20,1')->name('media.store');
             Route::post('publicar', [EditorController::class, 'publish'])->middleware('throttle:10,1')->name('publish');
