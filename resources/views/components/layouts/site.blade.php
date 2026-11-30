@@ -12,6 +12,10 @@
         <meta name="robots" content="noindex">
     @endunless
     <x-brand-icons />
+    {{-- Motion hides content only when it can run; if site.ts never starts, everything shows after 3 s. --}}
+    @unless (app(\App\Support\Editor\EditMode::class)->active())
+        <script>(function (h) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; h.classList.add('motion'); setTimeout(function () { if (!h.classList.contains('motion-ready')) h.classList.remove('motion'); }, 3000); })(document.documentElement);</script>
+    @endunless
     @vite(['resources/css/site.css', 'resources/js/site.ts'])
     {{-- Owner tools load only with a session: customers never download them. --}}
     @auth

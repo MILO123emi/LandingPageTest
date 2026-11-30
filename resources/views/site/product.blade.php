@@ -25,10 +25,10 @@
         </nav>
 
         <article class="pdp">
-            <div class="pdp-media">
+            <div class="pdp-media reveal">
                 <x-site.img :media="$page->mediaFor($product->media_id)" :alt="$product->name" sizes="(min-width: 880px) 55vw, 100vw" :eager="true" />
             </div>
-            <div class="pdp-info">
+            <div class="pdp-info reveal">
                 <a class="product-cat" href="{{ $page->catalogUrl($category) }}">{{ $category->name }}</a>
                 <h1>{{ $product->name }}</h1>
                 @if ($product->description)

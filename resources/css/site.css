@@ -166,10 +166,36 @@ body:has(.hero-split) .site-header .brand, body:has(.hero-split) .site-header .n
 .site-footer .brand { color: var(--ink); }
 .site-footer nav { display: flex; gap: 20px; flex-wrap: wrap; }
 
-/* Aparición (PLAN §5): fade + 16 px */
-.reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
-.reveal.in { opacity: 1; transform: none; }
+/* Aparición (PLAN §5): fade + 16 px. Hidden only under html.motion (set by the head script);
+   site.ts animates each block in with anime.js. */
+.motion .reveal:not(.in) { opacity: 0; transform: translateY(16px); }
+
+/* Entrada de la portada: site.ts brings these in one after another. */
+.hero h1 .word { display: inline-block; }
+.motion .hero .eyebrow, .motion .hero h1:not(.split), .motion .hero h1 .word,
+.motion .hero .wrap > p, .motion .hero-actions { opacity: 0; }
+.hero-media { transform-origin: 50% 40%; }
+
+/* Cómo comprar: the number pops and a hairline draws across the steps. */
+.steps { position: relative; }
+.motion .steps li::before { display: block; opacity: 0; transform: scale(.6); transform-origin: left bottom; }
+.motion .steps li.lit::before { opacity: 1; transform: none; transition: opacity .5s var(--ease) var(--d, 0ms), transform .6s cubic-bezier(.34, 1.56, .64, 1) var(--d, 0ms); }
+@media (min-width: 760px) {
+  .steps::after { content: ""; position: absolute; left: 0; right: 0; top: -22px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 0%, transparent)); opacity: .35; transform-origin: left; }
+  .motion .steps::after { transform: scaleX(0); }
+  .motion .steps.drawn::after { transform: none; transition: transform 1.1s var(--ease) .1s; }
+}
+
+/* Tarjetas: lift a little under a real pointer. */
+@media (hover: hover) {
+  .product-card, .cat { transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+  .product-card:hover { transform: translateY(-4px); }
+  .product-card:hover .product-media img { box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--ink) 38%, transparent); }
+  .cat:hover { transform: translateY(-4px); box-shadow: 0 18px 36px -18px color-mix(in srgb, var(--ink) 50%, transparent); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .product-card, .cat, .steps li::before, .steps::after { transition: none !important; transform: none !important; }
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .hero-media img { transform: none !important; }
