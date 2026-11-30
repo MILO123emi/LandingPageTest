@@ -7,9 +7,8 @@
     $catalog = $page->catalogUrl();
     $category = $product->category;
     $ask = \App\Support\SiteLinks::whatsapp($site, 'Hola, ¿tienen '.$product->name.'?');
-    $description = $product->description && ! \App\Support\PendingText::isPending($product->description) ? $product->description : $page->description();
 @endphp
-<x-layouts.site :title="$product->name.' · '.$site->name" :description="$description" :tokens="$page->tokens" body-class="page-solid">
+<x-layouts.site :seo="\App\Support\Seo\PageSeo::product($page, $product)" :tokens="$page->tokens" body-class="page-solid">
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
     @include('site.partials.header-inner', ['navLink' => ['label' => 'Catálogo', 'href' => $catalog]])
 

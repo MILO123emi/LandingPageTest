@@ -87,7 +87,8 @@ body:has(.hero-split) .site-header .brand, body:has(.hero-split) .site-header .n
 .hero { position: relative; min-height: 100svh; display: flex; align-items: flex-end; overflow: clip; color: #fff; }
 .hero-media { position: absolute; inset: 0; }
 .hero-media img { width: 100%; height: 112%; object-fit: cover; will-change: transform; filter: var(--hero-filter, none); }
-.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.38), transparent 62%), var(--hero-overlay); }
+/* The first layer shades the top, so the white header stays readable over a bright photo. */
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.5), transparent 160px), linear-gradient(90deg, rgba(0,0,0,.38), transparent 62%), var(--hero-overlay); }
 .hero .wrap { position: relative; z-index: 1; padding-bottom: clamp(48px, 9vh, 96px); }
 .hero h1 { font-size: clamp(2.9rem, 8.4vw, 6.4rem); max-width: 14ch; }
 .hero p { margin-top: 20px; max-width: 46ch; font-size: clamp(1.05rem, 1.8vw, 1.3rem); color: rgba(255,255,255,.88); }

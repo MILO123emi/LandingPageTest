@@ -1,17 +1,10 @@
-@props(['title', 'description' => '', 'tokens' => [], 'bodyClass' => null])
+@props(['seo', 'tokens' => [], 'bodyClass' => null])
 <!DOCTYPE html>
 <html lang="es-HN">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }}</title>
-    @if ($description !== '')
-        <meta name="description" content="{{ $description }}">
-    @endif
-    @unless (config('vitrina.indexable'))
-        <meta name="robots" content="noindex">
-    @endunless
-    <x-brand-icons />
+    <x-site.seo :seo="$seo" />
     {{-- Motion hides content only when it can run; if site.ts never starts, everything shows after 3 s. --}}
     @unless (app(\App\Support\Editor\EditMode::class)->active())
         <script>(function (h) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; h.classList.add('motion'); setTimeout(function () { if (!h.classList.contains('motion-ready')) h.classList.remove('motion'); }, 3000); })(document.documentElement);</script>

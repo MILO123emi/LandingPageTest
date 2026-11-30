@@ -1,4 +1,4 @@
-<x-layouts.site title="Nuestras tiendas" description="Las tiendas de la familia en un solo lugar." :tokens="\App\Support\Theme\ThemeTokens::fromTheme([])">
+<x-layouts.site     :seo="new \App\Support\Seo\PageSeo('Nuestras tiendas', 'Las tiendas de la familia en un solo lugar.', route('home'))" :tokens="\App\Support\Theme\ThemeTokens::fromTheme([])">
     @if ($doors->isEmpty())
         <main class="portal-empty"><p>Pronto vas a encontrar nuestras tiendas aquí.</p></main>
     @else

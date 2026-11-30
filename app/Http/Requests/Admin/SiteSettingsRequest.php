@@ -35,6 +35,8 @@ class SiteSettingsRequest extends FormRequest
             'maps_link' => ['nullable', 'string', 'max:2000'],
             'lat' => ['nullable', 'required_with:lng', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'required_with:lat', 'numeric', 'between:-180,180'],
+            'seo_title' => ['nullable', 'string', 'max:60'],
+            'description' => ['nullable', 'string', 'max:160'],
         ];
     }
 
@@ -47,6 +49,8 @@ class SiteSettingsRequest extends FormRequest
             'lat' => 'latitud',
             'lng' => 'longitud',
             'unit' => 'unidad',
+            'seo_title' => 'título en Google',
+            'description' => 'descripción en Google',
         ];
     }
 
@@ -86,8 +90,18 @@ class SiteSettingsRequest extends FormRequest
      */
     public function normalized(): array
     {
+        $texts = [];
+
+        foreach (['seo_title', 'description'] as $key) {
+            // Only what was sent: a request without these fields must not erase them.
+            if ($this->has($key)) {
+                $texts[$key] = $this->string($key)->trim()->value() ?: null;
+            }
+        }
+
         return [
             ...$this->normalized,
+            ...$texts,
             'show_prices' => $this->boolean('show_prices'),
             'unit' => $this->string('unit')->trim()->value() ?: null,
         ];

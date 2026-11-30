@@ -21,7 +21,7 @@ const photos = computed(() => page.props.authArt ?? []);
         <!-- Photos of the shops: a strip on top on a phone, a 2 × 2 wall on the left on a computer. -->
         <div
             aria-hidden="true"
-            class="auth-art grid h-36 auto-cols-fr grid-flow-col gap-1.5 p-1.5 sm:h-48 lg:sticky lg:top-0 lg:h-svh lg:grid-flow-row lg:grid-cols-2 lg:grid-rows-2"
+            class="auth-art grid h-36 auto-cols-fr grid-flow-col grid-rows-1 gap-1.5 p-1.5 sm:h-48 lg:sticky lg:top-0 lg:h-svh lg:grid-flow-row lg:grid-cols-2 lg:grid-rows-2"
         >
             <template v-if="photos.length">
                 <img

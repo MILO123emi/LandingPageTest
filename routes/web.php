@@ -12,11 +12,15 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SiteController;
+use App\Http\Controllers\SiteImageController;
+use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 
 $slug = '[a-z0-9]+(?:-[a-z0-9]+)*';
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
+Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 Route::redirect('/'.config('vitrina.admin_path'), '/'.config('vitrina.admin_path').'/login')->name('admin.entry');
 
@@ -106,4 +110,9 @@ Route::prefix('{sitePath}')
         Route::get('producto/{productSlug}', ProductController::class)
             ->where('productSlug', $slug)
             ->name('site.product');
+        Route::get('compartir.jpg', [SiteImageController::class, 'share'])->name('site.share');
+        Route::get('icono.png', [SiteImageController::class, 'icon'])->name('site.icon');
+        Route::get('producto/{productSlug}/compartir.jpg', [SiteImageController::class, 'product'])
+            ->where('productSlug', $slug)
+            ->name('site.share.product');
     });

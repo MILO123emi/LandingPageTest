@@ -3,7 +3,7 @@
     $logo = $page->logo();
     $band = 0;
 @endphp
-<x-layouts.site :title="$site->settings['seo_title'] ?? $site->name" :description="$page->description()" :tokens="$page->tokens">
+<x-layouts.site :seo="\App\Support\Seo\PageSeo::landing($page)" :tokens="$page->tokens">
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
     @include('site.partials.header')
 

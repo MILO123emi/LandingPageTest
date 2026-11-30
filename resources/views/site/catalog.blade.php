@@ -12,7 +12,7 @@
     $total = $products->total();
     $wa = \App\Support\SiteLinks::whatsapp($site, $term !== '' ? 'Hola, ¿tienen '.$term.'?' : null);
 @endphp
-<x-layouts.site :title="$heading.' · '.$site->name" :description="$category?->description ?? $page->description()" :tokens="$page->tokens" body-class="page-solid">
+<x-layouts.site :seo="\App\Support\Seo\PageSeo::catalog($page, $category, $heading, $term, $products->currentPage())" :tokens="$page->tokens" body-class="page-solid">
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
     @include('site.partials.header-inner', ['navLink' => ['label' => 'Inicio', 'href' => $home]])
 
@@ -88,6 +88,7 @@
         @endif
 
         @if ($products->isNotEmpty() || $editing)
+            <h2 class="visually-hidden">Productos</h2>
             <div class="grid-products" @if ($editing) data-vx-category="{{ $category?->id }}" @endif>
                 @if ($editing)
                     <button class="vx-ui vx-add-card" type="button" data-vx-add-product data-featured="0">

@@ -632,6 +632,13 @@ body.vx-preview {
     right: 16px;
 }
 
+/* On phones the cover's section bar takes the whole first row: the photo button goes under it. */
+@media (max-width: 720px) {
+    .hero > .vx-photo-btn {
+        top: 208px;
+    }
+}
+
 .vx-editing [data-edit-media] {
     cursor: pointer;
 }
