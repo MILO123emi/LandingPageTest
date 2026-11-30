@@ -26,6 +26,7 @@ Route::redirect('/'.config('vitrina.admin_path'), '/'.config('vitrina.admin_path
 
 Route::middleware(['auth', 'password.changed'])->prefix('admin')->group(function () {
     Route::get('/', AdminHomeController::class)->name('dashboard');
+    Route::inertia('ayuda', 'admin/Help')->name('admin.help');
     Route::prefix('{site:slug}')->middleware('site.manage')->whereNumber(['category', 'product'])->group(function () {
         Route::get('/', SiteDashboardController::class)->name('admin.sites.show');
         Route::post('publicar', [SiteSettingsController::class, 'publish'])->name('admin.sites.publish');

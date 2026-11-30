@@ -171,11 +171,16 @@ body:has(.hero-split) .site-header .brand, body:has(.hero-split) .site-header .n
    site.ts animates each block in with anime.js. */
 .motion .reveal:not(.in) { opacity: 0; transform: translateY(16px); }
 
-/* Entrada de la portada: site.ts brings these in one after another. */
-.hero h1 .word { display: inline-block; }
-.motion .hero .eyebrow, .motion .hero h1:not(.split), .motion .hero h1 .word,
-.motion .hero .wrap > p, .motion .hero-actions { opacity: 0; }
+/* Entrada de la portada: pure CSS, so the hero text paints with the first frame and the
+   largest paint does not wait for the script. */
+@keyframes hero-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes hero-settle { from { transform: scale(1.06); } }
 .hero-media { transform-origin: 50% 40%; }
+.motion .hero:not(.hero-split) .hero-media { animation: hero-settle 1.4s cubic-bezier(.16, 1, .3, 1) both; }
+.motion .hero .eyebrow { animation: hero-rise .56s var(--ease) .08s both; }
+.motion .hero h1 { animation: hero-rise .56s var(--ease) .16s both; }
+.motion .hero .wrap > p:not(.eyebrow) { animation: hero-rise .56s var(--ease) .24s both; }
+.motion .hero-actions { animation: hero-rise .56s var(--ease) .32s both; }
 
 /* Cómo comprar: the number pops and a hairline draws across the steps. */
 .steps { position: relative; }

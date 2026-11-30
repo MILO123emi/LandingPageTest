@@ -223,7 +223,7 @@ body.vx-editing {
     border: 0;
     border-radius: 12px;
     background: transparent;
-    color: #b3261e;
+    color: var(--vx-ink);
     font:
         600 0.95rem system-ui,
         -apple-system,
@@ -231,6 +231,11 @@ body.vx-editing {
         sans-serif;
     text-align: left;
     cursor: pointer;
+}
+
+/* Only the item that throws work away is red. */
+.vx-menu-item[data-action='discard'] {
+    color: #b3261e;
 }
 
 .vx-menu-item:hover {
