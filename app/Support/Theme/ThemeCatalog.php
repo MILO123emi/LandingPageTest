@@ -52,7 +52,28 @@ final class ThemeCatalog
         'diagonal' => ['label' => 'Diagonal', 'css' => 'linear-gradient(30deg, rgba(0,0,0,.82) 10%, rgba(0,0,0,.1) 75%)'],
     ];
 
+    /**
+     * Brightness of the cover photo. The gradient still sits on top, so the title keeps its contrast.
+     *
+     * @var array<string, array{label: string, filter: string}>
+     */
+    public const HERO_LIGHTS = [
+        'bright' => ['label' => 'Más clara', 'filter' => 'brightness(1.12) saturate(1.05)'],
+        'normal' => ['label' => 'Normal', 'filter' => 'none'],
+        'dim' => ['label' => 'Más oscura', 'filter' => 'brightness(.85)'],
+        'dark' => ['label' => 'Muy oscura', 'filter' => 'brightness(.7)'],
+    ];
+
+    /** Palette keys besides PALETTES: the shop's own colours, one colour picked by hand, and the cover photo's colours. */
+    public const PALETTE_ORIGINAL = 'original';
+
+    public const PALETTE_MANUAL = 'manual';
+
+    public const PALETTE_AUTO = 'auto';
+
     public const DEFAULT_PALETTE = 'charcoal';
+
+    public const DEFAULT_HERO_LIGHT = 'normal';
 
     public const DEFAULT_FONT_PAIR = 'modern';
 

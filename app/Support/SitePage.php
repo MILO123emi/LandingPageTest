@@ -8,6 +8,7 @@ use App\Models\Media;
 use App\Models\Product;
 use App\Models\Section;
 use App\Models\Site;
+use App\Support\Editor\DraftCatalog;
 use App\Support\Theme\ThemeTokens;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\Route;
  */
 final class SitePage
 {
+    private const FEATURED = 8;
+
     /**
      * @param  Collection<int, Section>  $sections
      * @param  Collection<int, Media>  $media
@@ -32,16 +35,26 @@ final class SitePage
         public readonly Collection $featured,
         public readonly Collection $categories,
         public readonly array $tokens,
+        public readonly bool $editing = false,
     ) {}
 
-    public static function load(Site $site): self
+    /** With `$draft`, the page shows the unpublished version (edit mode). */
+    public static function load(Site $site, bool $draft = false): self
     {
-        $sections = Section::query()->published()->get();
+        if ($draft) {
+            $site = clone $site;
+            $site->settings = $site->draft_settings ?? $site->settings;
+        }
+
+        $sections = $draft ? self::draftSections() : Section::query()->published()->get();
         $types = $sections->map(fn (Section $section): SectionType => $section->type);
 
-        $featured = $types->contains(SectionType::FeaturedProducts)
-            ? Product::query()->featured()->limit(8)->get()
-            : new Collection;
+        $featured = match (true) {
+            ! $types->contains(SectionType::FeaturedProducts) => new Collection,
+            // The owner sees featured products as they will be, hidden ones included (dimmed).
+            $draft => DraftCatalog::products()->where('is_featured', true)->take(self::FEATURED)->values(),
+            default => Product::query()->featured()->limit(self::FEATURED)->get(),
+        };
 
         $categories = $types->contains(SectionType::Categories)
             ? Category::query()->visible()->get()
@@ -51,20 +64,45 @@ final class SitePage
             ->merge($featured->pluck('media_id'))
             ->merge($categories->pluck('media_id'));
 
-        return new self($site, $sections, self::loadMedia($site, $mediaIds), $featured, $categories, ThemeTokens::for($site));
+        return new self($site, $sections, self::loadMedia($site, $mediaIds), $featured, $categories, ThemeTokens::for($site, $draft), $draft);
+    }
+
+    /**
+     * All sections with their drafts applied, in draft order; hidden ones stay so the owner
+     * can show them again. The models only carry the draft in memory: they are never saved.
+     *
+     * @return Collection<int, Section>
+     */
+    private static function draftSections(): Collection
+    {
+        return Section::query()->get()
+            ->each(fn (Section $section) => $section->forceFill([
+                'content' => $section->draft_content ?? $section->content,
+                'position' => $section->draft_position ?? $section->position,
+                'is_visible' => $section->draft_is_visible ?? $section->is_visible,
+            ]))
+            ->sortBy([['position', 'asc'], ['id', 'asc']])
+            ->values();
     }
 
     /**
      * The frame of an inner page (catalog, product): header, footer and theme, plus the
      * media the page itself asks for. Landing sections are kept only for the footer text.
      *
+     * With `$draft` (catalog edit mode) the settings and theme come from the draft.
+     *
      * @param  iterable<mixed>  $mediaIds
      */
-    public static function shell(Site $site, iterable $mediaIds = []): self
+    public static function shell(Site $site, iterable $mediaIds = [], bool $draft = false): self
     {
+        if ($draft) {
+            $site = clone $site;
+            $site->settings = $site->draft_settings ?? $site->settings;
+        }
+
         $sections = Section::query()->published()->where('type', SectionType::Footer)->get();
 
-        return new self($site, $sections, self::loadMedia($site, collect($mediaIds)), new Collection, new Collection, ThemeTokens::for($site));
+        return new self($site, $sections, self::loadMedia($site, collect($mediaIds)), new Collection, new Collection, ThemeTokens::for($site, $draft), $draft);
     }
 
     /**
@@ -92,11 +130,19 @@ final class SitePage
     {
         return $this->sections->filter(fn (Section $section): bool => match ($section->type) {
             SectionType::Footer => false,
-            SectionType::FeaturedProducts => $this->featured->isNotEmpty(),
+            default => ($section->is_visible || $this->editing) && $this->hasContent($section),
+        })->values();
+    }
+
+    private function hasContent(Section $section): bool
+    {
+        return match ($section->type) {
+            // While editing, an empty list still shows so the owner can add the first product.
+            SectionType::FeaturedProducts => $this->featured->isNotEmpty() || $this->editing,
             SectionType::Categories => $this->categories->isNotEmpty(),
             SectionType::Gallery => ((array) ($section->content['items'] ?? [])) !== [],
             default => true,
-        })->values();
+        };
     }
 
     public function catalogUrl(?Category $category = null): ?string
@@ -130,7 +176,9 @@ final class SitePage
 
     public function has(SectionType $type): bool
     {
-        return $this->section($type) !== null;
+        $section = $this->section($type);
+
+        return $section !== null && $section->is_visible;
     }
 
     public function description(): string

@@ -34,6 +34,8 @@ class SiteSettingsController extends Controller
                 'tiktok' => $settings['tiktok'] ?? '',
                 'show_prices' => (bool) ($settings['show_prices'] ?? false),
                 'unit' => $settings['unit'] ?? '',
+                'seo_title' => $settings['seo_title'] ?? '',
+                'description' => $settings['description'] ?? '',
                 'maps_link' => $content['maps_url'] ?? '',
                 'lat' => $content['lat'] ?? null,
                 'lng' => $content['lng'] ?? null,
@@ -84,9 +86,9 @@ class SiteSettingsController extends Controller
         return response()->json([...$coordinates, 'embed' => SiteLinks::mapEmbed($coordinates)]);
     }
 
-    public function publish(Site $site): RedirectResponse
+    public function publish(Request $request, Site $site): RedirectResponse
     {
-        PublishSite::handle($site);
+        PublishSite::handle($site, $request->user());
         $this->toast('Listo: tus cambios ya se ven en el sitio.');
 
         return back();

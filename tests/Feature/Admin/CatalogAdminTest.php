@@ -118,7 +118,7 @@ test('files that are not photos are rejected', function () {
     expect(Media::withoutGlobalScopes()->count())->toBe(0);
 });
 
-test('updating a product keeps the slug and can remove the photo', function () {
+test('updating a product goes to the draft, keeps the slug and can remove the photo', function () {
     $media = Media::factory()->create(['site_id' => $this->mine->id]);
     $product = Product::factory()->create(['category_id' => $this->category->id, 'slug' => 'viejo', 'media_id' => $media->id]);
 
@@ -126,10 +126,14 @@ test('updating a product keeps the slug and can remove the photo', function () {
         ->put(route('admin.products.update', [$this->mine, $product->id]), productData(['name' => 'Nuevo nombre', 'remove_photo' => true]))
         ->assertSessionHasNoErrors();
 
-    $product = Product::withoutGlobalScopes()->find($product->id);
-    expect($product->name)->toBe('Nuevo nombre')
-        ->and($product->slug)->toBe('viejo')
-        ->and($product->media_id)->toBeNull();
+    $stored = Product::withoutGlobalScopes()->find($product->id);
+    $draft = $stored->withDraft();
+    expect($draft->name)->toBe('Nuevo nombre')
+        ->and($draft->slug)->toBe('viejo')
+        ->and($draft->media_id)->toBeNull()
+        // Customers keep seeing the published version until Publicar.
+        ->and($stored->name)->toBe($product->name)
+        ->and($stored->media_id)->toBe($media->id);
 });
 
 test('the quick toggles only accept the three flags', function () {
@@ -139,15 +143,18 @@ test('the quick toggles only accept the three flags', function () {
     $this->patch(route('admin.products.toggle', [$this->mine, $product->id]), ['field' => 'is_featured', 'value' => true])->assertSessionHasNoErrors();
     $this->patch(route('admin.products.toggle', [$this->mine, $product->id]), ['field' => 'site_id', 'value' => 1])->assertSessionHasErrors('field');
 
-    expect(Product::withoutGlobalScopes()->find($product->id)->is_featured)->toBeTrue();
+    $stored = Product::withoutGlobalScopes()->find($product->id);
+    expect($stored->withDraft()->is_featured)->toBeTrue()->and($stored->is_featured)->toBeFalse();
 });
 
 test('moving swaps neighbours even when positions start out equal', function () {
-    [$a, $b, $c] = Product::factory()->count(3)->create(['category_id' => $this->category->id, 'position' => 0]);
+    // Equal positions fall back to name order, as in the public catalog.
+    [$a, $b, $c] = collect(['Arroz', 'Banano', 'Café'])->map(fn (string $name) => Product::factory()->create(['category_id' => $this->category->id, 'position' => 0, 'name' => $name]));
 
     $this->actingAs($this->admin)->post(route('admin.products.move', [$this->mine, $c->id]), ['direction' => 'up']);
 
-    $order = Product::withoutGlobalScopes()->where('category_id', $this->category->id)->orderBy('position')->orderBy('id')->pluck('id')->all();
+    $order = Product::withoutGlobalScopes()->where('category_id', $this->category->id)->get()
+        ->map(fn (Product $product) => $product->withDraft())->sortBy([['position', 'asc'], ['id', 'asc']])->pluck('id')->all();
     expect($order)->toBe([$a->id, $c->id, $b->id]);
 });
 
@@ -155,11 +162,12 @@ test('categories are created at the end and reordered', function () {
     $this->actingAs($this->admin)->post(route('admin.categories.store', $this->mine), ['name' => 'Frutas frescas', 'is_visible' => true]);
     $new = Category::withoutGlobalScopes()->where('slug', 'frutas-frescas')->firstOrFail();
 
-    expect($new->position)->toBe(2)->and($new->site_id)->toBe($this->mine->id);
+    expect($new->position)->toBe(2)->and($new->site_id)->toBe($this->mine->id)->and($new->isPublished())->toBeFalse();
 
     $this->post(route('admin.categories.move', [$this->mine, $new->id]), ['direction' => 'up']);
 
-    expect(Category::withoutGlobalScopes()->where('site_id', $this->mine->id)->orderBy('position')->pluck('id')->all())
+    expect(Category::withoutGlobalScopes()->where('site_id', $this->mine->id)->get()
+        ->map(fn (Category $category) => $category->withDraft())->sortBy('position')->pluck('id')->all())
         ->toBe([$new->id, $this->category->id]);
 });
 
@@ -173,10 +181,16 @@ test('a category with products cannot be deleted', function () {
     expect(Category::withoutGlobalScopes()->find($this->category->id))->not->toBeNull();
 });
 
-test('an empty category can be deleted', function () {
-    $this->actingAs($this->admin)
-        ->delete(route('admin.categories.destroy', [$this->mine, $this->category->id]))
-        ->assertSessionHasNoErrors();
+test('an empty published category is removed on publish, a new one right away', function () {
+    $new = Category::factory()->unpublished()->create(['site_id' => $this->mine->id]);
+    $this->actingAs($this->admin);
 
+    $this->delete(route('admin.categories.destroy', [$this->mine, $new->id]))->assertSessionHasNoErrors();
+    expect(Category::withoutGlobalScopes()->find($new->id))->toBeNull();
+
+    $this->delete(route('admin.categories.destroy', [$this->mine, $this->category->id]))->assertSessionHasNoErrors();
+    expect(Category::withoutGlobalScopes()->find($this->category->id)->draft_deleted)->toBeTrue();
+
+    $this->post(route('admin.sites.publish', $this->mine));
     expect(Category::withoutGlobalScopes()->find($this->category->id))->toBeNull();
 });

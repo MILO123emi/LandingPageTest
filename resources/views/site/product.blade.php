@@ -7,9 +7,8 @@
     $catalog = $page->catalogUrl();
     $category = $product->category;
     $ask = \App\Support\SiteLinks::whatsapp($site, 'Hola, ¿tienen '.$product->name.'?');
-    $description = $product->description && ! \App\Support\PendingText::isPending($product->description) ? $product->description : $page->description();
 @endphp
-<x-layouts.site :title="$product->name.' · '.$site->name" :description="$description" :tokens="$page->tokens" body-class="page-solid">
+<x-layouts.site :seo="\App\Support\Seo\PageSeo::product($page, $product)" :tokens="$page->tokens" body-class="page-solid">
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
     @include('site.partials.header-inner', ['navLink' => ['label' => 'Catálogo', 'href' => $catalog]])
 
@@ -25,10 +24,10 @@
         </nav>
 
         <article class="pdp">
-            <div class="pdp-media">
+            <div class="pdp-media reveal">
                 <x-site.img :media="$page->mediaFor($product->media_id)" :alt="$product->name" sizes="(min-width: 880px) 55vw, 100vw" :eager="true" />
             </div>
-            <div class="pdp-info">
+            <div class="pdp-info reveal">
                 <a class="product-cat" href="{{ $page->catalogUrl($category) }}">{{ $category->name }}</a>
                 <h1>{{ $product->name }}</h1>
                 @if ($product->description)

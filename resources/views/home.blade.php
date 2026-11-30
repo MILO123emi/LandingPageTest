@@ -1,9 +1,15 @@
-<x-layouts.site title="Nuestras tiendas" description="Las tiendas de la familia en un solo lugar." :tokens="\App\Support\Theme\ThemeTokens::fromTheme([])">
+<x-layouts.site     :seo="new \App\Support\Seo\PageSeo('Nuestras tiendas', 'Las tiendas de la familia en un solo lugar.', route('home'))" :tokens="\App\Support\Theme\ThemeTokens::fromTheme([])">
     @if ($doors->isEmpty())
         <main class="portal-empty"><p>Pronto vas a encontrar nuestras tiendas aquí.</p></main>
     @else
         <main class="portal">
-            <h1 class="portal-title">Elige tu tienda</h1>
+            <h1 class="portal-title">
+                @if ($logo = \App\Support\Brand::logo())
+                    <span class="portal-logo" style="mask-image: url('{{ $logo }}'); -webkit-mask-image: url('{{ $logo }}')" aria-hidden="true"></span>
+                @endif
+                <span class="portal-name">{{ config('app.name') }}</span>
+                <span class="portal-sub">Elige tu tienda</span>
+            </h1>
             @foreach ($doors as $door)
                 <a class="door" href="{{ route('site.show', $door['site']->path) }}" style="{{ \App\Support\Theme\ThemeTokens::inline($door['tokens']) }}">
                     @if ($door['background'])
@@ -12,7 +18,7 @@
                         <div class="ph" aria-hidden="true"></div>
                     @endif
                     @if ($door['logo'])
-                        <img class="logo" src="{{ $door['logo']->url() }}" alt="" width="72" height="72">
+                        <img class="logo" src="{{ $door['logo']->thumbUrl() }}" alt="" width="72" height="72">
                     @else
                         <span class="brand-mark" aria-hidden="true">{{ mb_substr($door['site']->name, 0, 1) }}</span>
                     @endif

@@ -66,6 +66,30 @@ class Media extends Model
             ->implode(', ');
     }
 
+    /** The smallest WebP variant (480 px), for the library, admin lists and the bar. */
+    public function thumbUrl(): string
+    {
+        $variants = $this->variants ?? [];
+
+        if ($variants === []) {
+            return $this->url();
+        }
+
+        ksort($variants);
+
+        return Storage::disk($this->disk)->url((string) reset($variants));
+    }
+
+    /** Inline style that shows the blurred preview behind the image while it loads. */
+    public function lqipStyle(): string
+    {
+        if ($this->lqip === null || ! str_starts_with($this->lqip, 'data:image/webp;base64,')) {
+            return '';
+        }
+
+        return "background-image: url('{$this->lqip}'); background-size: cover;";
+    }
+
     /** CSS object-position from the focal point, clamped to 0–100 %. */
     public function objectPosition(): string
     {

@@ -50,6 +50,15 @@ class Section extends Model
         $query->where('is_visible', true)->orderBy('position')->orderBy('id');
     }
 
+    /** @param Builder<Section> $query Sections with any unpublished change. */
+    public function scopeDrafted(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->whereNotNull('draft_content')
+            ->orWhereNotNull('draft_position')
+            ->orWhereNotNull('draft_is_visible'));
+    }
+
     /** @return list<int> */
     public function mediaIds(): array
     {

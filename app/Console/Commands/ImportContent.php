@@ -5,14 +5,13 @@ namespace App\Console\Commands;
 use App\Enums\SectionType;
 use App\Enums\SiteStatus;
 use App\Models\Category;
-use App\Models\Media;
 use App\Models\Product;
 use App\Models\Section;
 use App\Models\Site;
 use App\Support\CurrentSite;
+use App\Support\MediaStore;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
@@ -130,6 +129,16 @@ class ImportContent extends Command
         }
     }
 
+    /**
+     * The import replaces the catalog: it goes live and any pending draft is dropped.
+     *
+     * @return array<string, mixed>
+     */
+    private static function published(): array
+    {
+        return ['draft' => null, 'draft_deleted' => false, 'published_at' => now()];
+    }
+
     /** @param array<string, mixed> $data */
     private function catalog(Site $site, array $data): void
     {
@@ -143,7 +152,7 @@ class ImportContent extends Command
                 'media_id' => $this->media($site, ['file' => $row['image'] ?? null, 'alt' => (string) $row['name']]),
                 'position' => $position + 1,
                 'is_visible' => true,
-            ])->save();
+            ])->forceFill(self::published())->save();
             $categoryIds[(string) $row['slug']] = $category->id;
         }
 
@@ -164,7 +173,7 @@ class ImportContent extends Command
                 'is_featured' => (bool) ($row['featured'] ?? false),
                 'is_visible' => true,
                 'position' => $position + 1,
-            ])->save();
+            ])->forceFill(self::published())->save();
             $productSlugs[] = (string) $row['slug'];
         }
 
@@ -207,36 +216,6 @@ class ImportContent extends Command
             throw new RuntimeException("La foto {$file} no existe o está fuera de content/.");
         }
 
-        $size = getimagesize($path);
-
-        if ($size === false || ! in_array($size['mime'], ['image/jpeg', 'image/png', 'image/webp'], true)) {
-            throw new RuntimeException("{$file} no es una imagen JPG, PNG o WebP.");
-        }
-
-        $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$size['mime']];
-        $stored = "sites/{$site->id}/media/".substr((string) sha1_file($path), 0, 16).'/original.'.$extension;
-        $disk = Storage::disk('public');
-
-        if (! $disk->exists($stored)) {
-            $disk->put($stored, (string) file_get_contents($path));
-        }
-
-        $media = Media::query()->firstOrNew(['path_original' => $stored]);
-        $media->fill([
-            'disk' => 'public',
-            'width' => $size[0],
-            'height' => $size[1],
-            'mime' => $size['mime'],
-            'size_bytes' => (int) filesize($path),
-        ]);
-
-        // The same photo can be reused (logo, hero, gallery): keep the first description given.
-        if ((string) $media->getAttribute('alt') === '') {
-            $media->alt = mb_substr((string) ($ref['alt'] ?? ''), 0, 200);
-        }
-
-        $media->save();
-
-        return $media->id;
+        return MediaStore::fromPath($site, $path, (string) ($ref['alt'] ?? ''))->id;
     }
 }

@@ -2,13 +2,18 @@
 
 namespace App\Actions\Sites;
 
+use App\Models\Category;
+use App\Models\Product;
 use App\Models\Section;
 use App\Models\Site;
+use App\Models\SiteRevision;
+use App\Models\User;
+use App\Support\Editor\DraftSummary;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Copies every draft (settings, theme, sections) over the published values.
- * Revisions, discard and restore are added around this in F6.
+ * Copies every draft (settings, theme, sections, catalog) over the published values and keeps
+ * the new page as a revision. Must run with the site as CurrentSite.
  */
 final class PublishSite
 {
@@ -16,15 +21,23 @@ final class PublishSite
     {
         return $site->draft_settings !== null
             || $site->draft_theme !== null
-            || Section::query()->where(fn ($query) => $query
-                ->whereNotNull('draft_content')
-                ->orWhereNotNull('draft_position')
-                ->orWhereNotNull('draft_is_visible'))->exists();
+            || Section::query()->drafted()->exists()
+            || Product::query()->drafted()->exists()
+            || Category::query()->drafted()->exists();
     }
 
-    public static function handle(Site $site): void
+    public static function handle(Site $site, ?User $by = null): void
     {
-        DB::transaction(function () use ($site): void {
+        DB::transaction(function () use ($site, $by): void {
+            $pageChanges = DraftSummary::pageChanges($site);
+            $recordRevision = $pageChanges !== [];
+
+            // The first version kept is what customers saw before this feature: "Restaurar" can go back to it.
+            // Seeded and imported sites may have no published_at: their live page still counts.
+            if ($recordRevision && ! SiteRevision::query()->exists()) {
+                SiteHistory::record($site, null, null, $site->published_at ?? $site->created_at);
+            }
+
             $site->forceFill([
                 'settings' => $site->draft_settings ?? $site->settings,
                 'theme' => $site->draft_theme ?? $site->theme,
@@ -43,6 +56,15 @@ final class PublishSite
                     'draft_is_visible' => null,
                 ])->save();
             });
+
+            // Products first: they may leave a category that is removed right after.
+            Product::query()->drafted()->lockForUpdate()->get()->each(fn (Product $product) => $product->publishDraft());
+            Category::query()->drafted()->lockForUpdate()->get()->each(fn (Category $category) => $category->publishDraft());
+
+            // Catalog-only publishes leave the page as it was: no new version to go back to.
+            if ($recordRevision) {
+                SiteHistory::record($site, $by, implode(', ', $pageChanges));
+            }
         });
     }
 }

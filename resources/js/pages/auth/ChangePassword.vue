@@ -7,12 +7,15 @@ import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { logout } from '@/routes';
+import { authRoutes, linkFor } from '@/lib/authRoutes';
+
+const routes = authRoutes();
 
 defineOptions({
     layout: {
         title: 'Cambiá tu contraseña',
-        description: 'Es tu primera vez en el panel. Elegí una contraseña nueva de al menos 10 caracteres.',
+        description:
+            'Es tu primera vez en el panel. Elegí una contraseña nueva de al menos 10 caracteres.',
     },
 });
 
@@ -21,18 +24,59 @@ defineProps<{ passwordRules: string }>();
 
 <template>
     <Head title="Cambiá tu contraseña" />
-    <Form v-bind="ForcedPasswordController.update.form()" class="flex flex-col gap-6" v-slot="{ errors, processing }">
+    <Form
+        v-bind="ForcedPasswordController.update.form()"
+        class="grid gap-6"
+        v-slot="{ errors, processing }"
+    >
         <div class="grid gap-2">
             <Label for="password">Contraseña nueva</Label>
-            <PasswordInput id="password" name="password" autocomplete="new-password" :passwordrules="passwordRules" required v-focus />
-            <InputError :message="errors.password" />
+            <PasswordInput
+                id="password"
+                name="password"
+                autocomplete="new-password"
+                :passwordrules="passwordRules"
+                required
+                v-focus
+                :aria-invalid="errors.password ? 'true' : undefined"
+                aria-describedby="password-error"
+            />
+            <InputError id="password-error" :message="errors.password" />
         </div>
         <div class="grid gap-2">
             <Label for="password_confirmation">Repetí la contraseña</Label>
-            <PasswordInput id="password_confirmation" name="password_confirmation" autocomplete="new-password" :passwordrules="passwordRules" required />
-            <InputError :message="errors.password_confirmation" />
+            <PasswordInput
+                id="password_confirmation"
+                name="password_confirmation"
+                autocomplete="new-password"
+                :passwordrules="passwordRules"
+                required
+                :aria-invalid="
+                    errors.password_confirmation ? 'true' : undefined
+                "
+                aria-describedby="password_confirmation-error"
+            />
+            <InputError
+                id="password_confirmation-error"
+                :message="errors.password_confirmation"
+            />
         </div>
-        <Button class="mt-4 w-full" :disabled="processing"><Spinner v-if="processing" />Guardar y entrar</Button>
+        <Button
+            type="submit"
+            class="w-full"
+            :disabled="processing"
+            :aria-busy="processing"
+        >
+            <Spinner v-if="processing" />{{
+                processing ? 'Guardando…' : 'Guardar y entrar'
+            }}
+        </Button>
     </Form>
-    <TextLink :href="logout()" method="post" as="button" class="mt-6">Salir</TextLink>
+    <TextLink
+        :href="linkFor(routes.logout, 'post')"
+        method="post"
+        as="button"
+        class="justify-self-center py-2"
+        >Salir</TextLink
+    >
 </template>

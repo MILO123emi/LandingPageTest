@@ -19,6 +19,18 @@ class LogoutResponse implements LogoutResponseContract
             return new JsonResponse('', 204);
         }
 
+        // "Salir" on a public page leaves the owner on that same page, now as a customer.
+        $back = $request->input('return_to');
+
+        if (is_string($back) && self::isLocalPath($back)) {
+            return redirect()->to($back);
+        }
+
         return Inertia::location(route('home'));
+    }
+
+    private static function isLocalPath(string $path): bool
+    {
+        return preg_match('#^/(?![/\\\\])[^\s\\\\]*$#', $path) === 1;
     }
 }

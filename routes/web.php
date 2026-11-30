@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\AdminHomeController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\EditorCatalogController;
+use App\Http\Controllers\Admin\EditorController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\SiteDashboardController;
 use App\Http\Controllers\Admin\SiteSettingsController;
@@ -10,11 +12,15 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SiteController;
+use App\Http\Controllers\SiteImageController;
+use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 
 $slug = '[a-z0-9]+(?:-[a-z0-9]+)*';
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
+Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 Route::redirect('/'.config('vitrina.admin_path'), '/'.config('vitrina.admin_path').'/login')->name('admin.entry');
 
@@ -38,6 +44,42 @@ Route::middleware(['auth', 'password.changed'])->prefix('admin')->group(function
         Route::patch('productos/{product}/estado', [AdminProductController::class, 'toggle'])->name('admin.products.toggle');
         Route::post('productos/{product}/mover', [AdminProductController::class, 'move'])->name('admin.products.move');
         Route::delete('productos/{product}', [AdminProductController::class, 'destroy'])->name('admin.products.destroy');
+
+        Route::prefix('editor')->name('admin.editor.')->group(function () {
+            Route::get('estado', [EditorController::class, 'state'])->name('state');
+            Route::patch('secciones/{section}', [EditorController::class, 'update'])
+                ->whereNumber('section')
+                ->middleware('throttle:120,1')
+                ->name('sections.update');
+            Route::patch('secciones/orden', [EditorController::class, 'reorder'])->middleware('throttle:60,1')->name('sections.order');
+            Route::patch('secciones/{section}/visible', [EditorController::class, 'visibility'])
+                ->whereNumber('section')->middleware('throttle:60,1')->name('sections.visibility');
+            Route::post('secciones/{section}/items', [EditorController::class, 'addItem'])
+                ->whereNumber('section')->middleware('throttle:60,1')->name('sections.items.store');
+            Route::delete('secciones/{section}/items', [EditorController::class, 'removeItem'])
+                ->whereNumber('section')->middleware('throttle:60,1')->name('sections.items.destroy');
+            Route::middleware('throttle:60,1')->group(function () {
+                Route::post('productos', [EditorCatalogController::class, 'storeProduct'])->name('products.store');
+                Route::put('productos/{product}', [EditorCatalogController::class, 'updateProduct'])->name('products.update');
+                Route::post('productos/{product}/mover', [EditorCatalogController::class, 'moveProduct'])->name('products.move');
+                Route::delete('productos/{product}', [EditorCatalogController::class, 'destroyProduct'])->name('products.destroy');
+                Route::post('categorias', [EditorCatalogController::class, 'storeCategory'])->name('categories.store');
+                Route::put('categorias/{category}', [EditorCatalogController::class, 'updateCategory'])->name('categories.update');
+                Route::post('categorias/{category}/mover', [EditorCatalogController::class, 'moveCategory'])->name('categories.move');
+                Route::delete('categorias/{category}', [EditorCatalogController::class, 'destroyCategory'])->name('categories.destroy');
+            });
+            Route::patch('diseno', [EditorController::class, 'theme'])->middleware('throttle:120,1')->name('theme');
+            Route::get('fotos', [EditorController::class, 'media'])->name('media');
+            Route::post('fotos', [EditorController::class, 'upload'])->middleware('throttle:20,1')->name('media.store');
+            Route::delete('fotos/{media}', [EditorController::class, 'destroyMedia'])
+                ->whereNumber('media')->middleware('throttle:30,1')->name('media.destroy');
+            Route::put('fotos/{media}/colores', [EditorController::class, 'colors'])->middleware('throttle:30,1')->name('media.colors');
+            Route::post('publicar', [EditorController::class, 'publish'])->middleware('throttle:10,1')->name('publish');
+            Route::post('descartar', [EditorController::class, 'discard'])->middleware('throttle:10,1')->name('discard');
+            Route::get('historial', [EditorController::class, 'history'])->name('history');
+            Route::post('historial/{revision}', [EditorController::class, 'restore'])
+                ->whereNumber('revision')->middleware('throttle:10,1')->name('history.restore');
+        });
 
         Route::get('ajustes', [SiteSettingsController::class, 'edit'])->name('admin.settings.edit');
         Route::put('ajustes', [SiteSettingsController::class, 'update'])->name('admin.settings.update');
@@ -68,4 +110,9 @@ Route::prefix('{sitePath}')
         Route::get('producto/{productSlug}', ProductController::class)
             ->where('productSlug', $slug)
             ->name('site.product');
+        Route::get('compartir.jpg', [SiteImageController::class, 'share'])->name('site.share');
+        Route::get('icono.png', [SiteImageController::class, 'icon'])->name('site.icon');
+        Route::get('producto/{productSlug}/compartir.jpg', [SiteImageController::class, 'product'])
+            ->where('productSlug', $slug)
+            ->name('site.share.product');
     });

@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Tags, Trash2 } from '@lu
 import { computed, ref } from 'vue';
 import CategoryController from '@/actions/App/Http/Controllers/Admin/CategoryController';
 import Heading from '@/components/Heading.vue';
+import PendingChangesBanner from '@/components/PendingChangesBanner.vue';
 import InputError from '@/components/InputError.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { dashboard } from '@/routes';
+import dashboard from '@/actions/App/Http/Controllers/Admin/AdminHomeController';
 import { index as categoriesIndex } from '@/routes/admin/categories';
 import type { AdminSite } from '@/types/site';
 
@@ -23,7 +24,8 @@ type Category = {
     description: string | null;
     isVisible: boolean;
     productsCount: number;
-    publicUrl: string;
+    pending: 'new' | 'changed' | null;
+    publicUrl: string | null;
 };
 
 defineOptions({
@@ -36,7 +38,7 @@ defineOptions({
     }),
 });
 
-const props = defineProps<{ site: AdminSite; categories: Category[] }>();
+const props = defineProps<{ site: AdminSite; categories: Category[]; hasChanges: boolean }>();
 
 const page = usePage();
 const deleteError = computed(() => page.props.errors.category);
@@ -111,6 +113,8 @@ function confirmDelete() {
             <Button class="h-11" @click="openCreate"><Plus aria-hidden="true" />Nueva categoría</Button>
         </div>
 
+        <PendingChangesBanner v-if="hasChanges" :site-slug="site.slug" />
+
         <Alert v-if="deleteError" variant="destructive">
             <AlertDescription>{{ deleteError }}</AlertDescription>
         </Alert>
@@ -145,6 +149,12 @@ function confirmDelete() {
                         {{ category.productsCount === 1 ? '1 producto' : `${category.productsCount} productos` }}
                         <span v-if="!category.isVisible"> · Oculta</span>
                     </p>
+                    <span
+                        v-if="category.pending"
+                        class="mt-0.5 inline-block rounded-full bg-amber-100 px-2 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-100"
+                    >
+                        {{ category.pending === 'new' ? 'Nueva · sin publicar' : 'Cambios sin publicar' }}
+                    </span>
                 </div>
                 <div class="flex gap-1">
                     <Button

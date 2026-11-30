@@ -129,3 +129,28 @@ test('publishing copies drafts over the published values', function () {
 test('an admin cannot publish another site', function () {
     $this->actingAs($this->admin)->post(route('admin.sites.publish', $this->other))->assertForbidden();
 });
+
+test('the search title and description go to the draft, trimmed, and empty clears them', function () {
+    saveSettings(['seo_title' => '  Tienda en La Ceiba  ', 'seo_description' => 'ignorada', 'description' => 'Frutas y verduras.'])
+        ->assertSessionHasNoErrors();
+
+    expect($this->mine->fresh()->draft_settings)->toMatchArray(['seo_title' => 'Tienda en La Ceiba', 'description' => 'Frutas y verduras.'])
+        ->not->toHaveKey('seo_description');
+
+    saveSettings(['seo_title' => '', 'description' => '']);
+
+    expect($this->mine->fresh()->draft_settings)->toMatchArray(['seo_title' => null, 'description' => null]);
+});
+
+test('a request without the search fields keeps them', function () {
+    $this->mine->update(['settings' => ['seo_title' => 'Se queda']]);
+
+    saveSettings([])->assertSessionHasNoErrors();
+
+    expect($this->mine->fresh()->draft_settings['seo_title'])->toBe('Se queda');
+});
+
+test('search texts that Google would cut are rejected', function () {
+    saveSettings(['seo_title' => str_repeat('a', 61), 'description' => str_repeat('a', 161)])
+        ->assertSessionHasErrors(['seo_title', 'description']);
+});

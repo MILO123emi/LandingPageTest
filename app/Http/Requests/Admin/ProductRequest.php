@@ -22,7 +22,7 @@ class ProductRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:120'],
-            'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('site_id', $siteId)],
+            'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('site_id', $siteId)->where('draft_deleted', false)],
             'description' => ['nullable', 'string', 'max:2000'],
             'price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
             'unit' => ['nullable', 'string', 'max:20'],

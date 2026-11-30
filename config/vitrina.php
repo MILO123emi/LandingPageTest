@@ -6,6 +6,9 @@ return [
     // Search engines may index the public pages. Off until launch (PLAN F8/F9).
     'indexable' => (bool) env('VITRINA_INDEXABLE', false),
 
+    // Dates shown to the owners (history). Stored dates stay in UTC.
+    'display_timezone' => 'America/Tegucigalpa',
+
     // Private material for vitrina:import-content (outside git, PLAN §5.1).
     'content_path' => base_path('content'),
 

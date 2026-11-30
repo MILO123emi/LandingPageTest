@@ -1,0 +1,1766 @@
+/* In-place editor (`?edit=1`). Loaded only for an owner. Own blue, so the controls never
+   mix with the store's brand colors. Targets are 48 px (owners 50+, one hand, phone). */
+:root {
+    --vx: #0a66ff;
+    --vx-ink: #1d1d1f;
+    --vx-muted: #5f6368;
+    --vx-soft: #f5f5f7;
+    --vx-line: #e3e3e8;
+    --vx-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.vx-ui {
+    font:
+        500 15px/1.4 system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    color: var(--vx-ink);
+    letter-spacing: 0;
+}
+
+.vx-ui[hidden],
+.vx-ui [hidden] {
+    display: none !important;
+}
+
+.vx-ui svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+}
+
+.vx-ui :focus-visible {
+    outline: 3px solid var(--vx);
+    outline-offset: 2px;
+}
+
+/* ---- Buttons ---------------------------------------------------------------- */
+.vx-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1.5px solid var(--vx-line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--vx-ink);
+    font:
+        600 0.95rem/1 system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background-color 0.15s var(--vx-ease),
+        transform 0.15s var(--vx-ease);
+}
+
+.vx-btn:hover {
+    background: var(--vx-soft);
+}
+
+.vx-btn:active {
+    transform: scale(0.97);
+}
+
+.vx-btn:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.vx-btn-primary {
+    border-color: var(--vx);
+    background: var(--vx);
+    color: #fff;
+}
+
+.vx-btn-primary:hover {
+    background: #0052d4;
+}
+
+.vx-btn-danger {
+    border-color: #b3261e;
+    background: #b3261e;
+    color: #fff;
+}
+
+.vx-btn-danger:hover {
+    background: #8c1d17;
+}
+
+.vx-btn-icon {
+    width: 48px;
+    padding: 0;
+}
+
+/* ---- Bottom bar ------------------------------------------------------------- */
+body.vx-editing {
+    padding-bottom: 120px;
+}
+
+.vx-dock {
+    position: fixed;
+    z-index: 1000;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    width: min(100% - 24px, 880px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 8px 8px 12px;
+    border-radius: 24px;
+    background: rgb(255 255 255 / 0.94);
+    backdrop-filter: saturate(1.6) blur(18px);
+    -webkit-backdrop-filter: saturate(1.6) blur(18px);
+    box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.06),
+        0 12px 40px rgb(0 0 0 / 0.18);
+}
+
+.vx-dock-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.vx-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 0 12px;
+    border-radius: 999px;
+    color: var(--vx-ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.vx-exit:hover {
+    background: var(--vx-soft);
+}
+
+.vx-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--vx-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vx-status::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
+}
+
+.vx-status[data-kind='ok'] {
+    color: #146c2e;
+}
+
+.vx-status[data-kind='draft'] {
+    color: #8a5300;
+}
+
+.vx-status[data-kind='busy'] {
+    color: var(--vx-muted);
+}
+
+.vx-status[data-kind='error'] {
+    color: #b3261e;
+}
+
+.vx-dock-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vx-more {
+    position: relative;
+}
+
+.vx-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 12px);
+    min-width: 240px;
+    display: grid;
+    padding: 8px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.06),
+        0 16px 40px rgb(0 0 0 / 0.2);
+}
+
+.vx-menu[hidden] {
+    display: none;
+}
+
+.vx-menu-item {
+    min-height: 48px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: #b3261e;
+    font:
+        600 0.95rem system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+
+.vx-menu-item:hover {
+    background: var(--vx-soft);
+}
+
+@media (max-width: 720px) {
+    body.vx-editing {
+        padding-bottom: 150px;
+    }
+
+    .vx-dock {
+        bottom: 0;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+        border-radius: 20px 20px 0 0;
+    }
+
+    .vx-dock-info {
+        justify-content: space-between;
+        flex-direction: row-reverse;
+    }
+
+    .vx-dock-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+    }
+}
+
+/* ---- Editable texts --------------------------------------------------------- */
+.vx-editing [data-edit] {
+    position: relative;
+    cursor: text;
+    border-radius: 4px;
+    outline: 2px dashed color-mix(in srgb, var(--vx) 45%, transparent);
+    outline-offset: 3px;
+    transition:
+        outline-color 0.15s,
+        background-color 0.15s;
+}
+
+.vx-editing [data-edit]:hover {
+    outline-color: color-mix(in srgb, var(--vx) 80%, transparent);
+}
+
+.vx-editing [data-edit].vx-active,
+.vx-editing [data-edit]:focus {
+    outline: 2px solid var(--vx);
+    background: color-mix(in srgb, var(--vx) 8%, transparent);
+}
+
+/* On the dark cover photo and on colored buttons, blue does not show: use white. */
+.vx-editing .hero [data-edit],
+.vx-editing .btn [data-edit] {
+    outline-color: rgb(255 255 255 / 0.85);
+}
+
+.vx-editing .hero [data-edit]:focus,
+.vx-editing .btn [data-edit]:focus {
+    outline-color: #fff;
+    background: rgb(255 255 255 / 0.12);
+}
+
+.vx-editing [data-edit][aria-invalid='true'] {
+    outline-color: #b3261e;
+}
+
+/* Empty optional texts still show where they go. */
+.vx-editing [data-edit]:empty::before {
+    content: '✎ ' attr(data-edit-label);
+    opacity: 0.55;
+    font-style: italic;
+}
+
+.vx-counter,
+.vx-field-error {
+    position: absolute;
+    z-index: 1001;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--vx-ink);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.vx-counter[data-state='near'] {
+    background: #8a5300;
+}
+
+.vx-counter[data-state='max'] {
+    background: #b3261e;
+}
+
+.vx-field-error {
+    max-width: min(360px, calc(100vw - 16px));
+    border-radius: 12px;
+    background: #b3261e;
+}
+
+.vx-shake {
+    animation: vx-shake 0.3s;
+}
+
+@keyframes vx-shake {
+    25% {
+        transform: translateX(-3px);
+    }
+
+    75% {
+        transform: translateX(3px);
+    }
+}
+
+/* ---- Preview: everything of the editor hides -------------------------------- */
+.vx-preview .vx-dock,
+.vx-preview .vx-design,
+.vx-preview .vx-counter,
+.vx-preview .vx-field-error {
+    display: none !important;
+}
+
+.vx-preview [data-edit] {
+    outline: none !important;
+    background: none !important;
+    cursor: auto;
+}
+
+.vx-preview [data-edit]:empty::before {
+    content: none;
+}
+
+body.vx-preview {
+    padding-bottom: 0;
+}
+
+.vx-exit-preview {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--vx-ink);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+}
+
+.vx-preview .vx-exit-preview {
+    display: inline-flex;
+}
+
+/* ---- Toast ------------------------------------------------------------------ */
+.vx-toast {
+    position: fixed;
+    z-index: 1100;
+    left: 50%;
+    top: calc(16px + env(safe-area-inset-top));
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100% - 32px);
+    padding: 12px 12px 12px 18px;
+    border-radius: 16px;
+    background: var(--vx-ink);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+    opacity: 0;
+    transform: translate(-50%, -12px);
+    pointer-events: none;
+    transition:
+        opacity 0.25s var(--vx-ease),
+        transform 0.25s var(--vx-ease);
+}
+
+.vx-toast.in {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+}
+
+.vx-toast-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.16);
+    color: #fff;
+    font: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+/* ---- Dialogs (bottom sheet on phones) --------------------------------------- */
+.vx-dialog {
+    width: min(100% - 24px, 460px);
+    max-height: calc(100svh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 24px;
+    border: 0;
+    border-radius: 24px;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.3);
+}
+
+.vx-dialog::backdrop {
+    background: rgb(10 10 12 / 0.5);
+}
+
+.vx-dialog h2 {
+    margin: 0 0 12px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.vx-dialog p {
+    margin: 0;
+    color: var(--vx-muted);
+}
+
+.vx-list {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    font-weight: 600;
+}
+
+.vx-list li + li {
+    margin-top: 4px;
+}
+
+/* ---- History ------------------------------------------------------------------ */
+.vx-history {
+    margin-top: 16px;
+}
+
+.vx-history[aria-busy='true'] .vx-history-msg {
+    animation: vx-pulse 1.2s var(--vx-ease) infinite alternate;
+}
+
+@keyframes vx-pulse {
+    to {
+        opacity: 0.45;
+    }
+}
+
+.vx-history-list {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--vx-line);
+    border-radius: 16px;
+}
+
+.vx-history-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 12px 14px;
+}
+
+.vx-history-item + .vx-history-item {
+    border-top: 1px solid var(--vx-line);
+}
+
+.vx-history-item.is-live {
+    background: color-mix(in srgb, var(--vx) 6%, transparent);
+}
+
+.vx-history-item:first-child {
+    border-radius: 16px 16px 0 0;
+}
+
+.vx-history-info {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 200px;
+}
+
+.vx-history-info strong {
+    overflow-wrap: anywhere;
+}
+
+.vx-history-info span {
+    color: var(--vx-muted);
+    font-size: 0.88rem;
+}
+
+.vx-history-live {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--vx) 14%, white);
+    color: #0047b3;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.vx-history .vx-error + .vx-btn {
+    margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vx-history[aria-busy='true'] .vx-history-msg {
+        animation: none;
+    }
+}
+
+.vx-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 24px;
+}
+
+@media (max-width: 560px) {
+    .vx-dialog {
+        width: 100%;
+        max-width: 100%;
+        max-height: 92svh;
+        margin: auto 0 0;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom));
+        border-radius: 24px 24px 0 0;
+    }
+
+    .vx-dialog-actions {
+        flex-direction: column-reverse;
+    }
+
+    .vx-dialog-actions .vx-btn {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vx-btn,
+    .vx-toast,
+    .vx-editing [data-edit] {
+        transition: none;
+    }
+
+    .vx-shake {
+        animation: none;
+    }
+}
+
+/* ---- Photos ----------------------------------------------------------------- */
+.vx-photo-host {
+    position: relative;
+}
+
+.hero.vx-photo-host {
+    position: relative;
+}
+
+.vx-photo-btn {
+    position: absolute;
+    z-index: 5;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.95);
+    color: var(--vx-ink);
+    font:
+        600 0.92rem/1 system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+    cursor: pointer;
+}
+
+.hero > .vx-photo-btn {
+    top: 88px;
+    right: 16px;
+}
+
+/* On phones the cover's section bar takes the whole first row: the photo button goes under it. */
+@media (max-width: 720px) {
+    .hero > .vx-photo-btn {
+        top: 208px;
+    }
+}
+
+.vx-editing [data-edit-media] {
+    cursor: pointer;
+}
+
+.vx-editing .about-media [data-edit-media],
+.vx-editing .gallery [data-edit-media] {
+    outline: 2px dashed color-mix(in srgb, var(--vx) 45%, transparent);
+    outline-offset: -2px;
+}
+
+.vx-editing [data-edit-icon] {
+    cursor: pointer;
+    outline: 2px dashed color-mix(in srgb, var(--vx) 55%, transparent);
+    outline-offset: 2px;
+}
+
+.vx-editing [data-edit-icon]:focus-visible {
+    outline: 3px solid var(--vx);
+}
+
+.vx-preview .vx-photo-btn {
+    display: none !important;
+}
+
+.vx-preview [data-edit-media],
+.vx-preview [data-edit-icon] {
+    outline: none !important;
+    cursor: auto;
+}
+
+/* ---- Sheets: photo and icon pickers ----------------------------------------- */
+@media (min-width: 561px) {
+    .vx-dialog-wide {
+        width: min(100% - 24px, 620px);
+    }
+}
+
+.vx-dialog > p:first-of-type {
+    margin-top: -6px;
+}
+
+.vx-upload {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.vx-btn-block {
+    width: 100%;
+    min-height: 56px;
+    font-size: 1rem;
+}
+
+.vx-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.vx-pick {
+    display: grid;
+    gap: 8px;
+}
+
+.vx-pick[hidden] {
+    display: none;
+}
+
+.vx-pick-img {
+    width: 100%;
+    max-height: 40svh;
+    object-fit: contain;
+    border-radius: 14px;
+    background: var(--vx-soft);
+}
+
+.vx-label {
+    margin-top: 4px;
+    font-weight: 700;
+}
+
+#vx-alt {
+    min-height: 48px;
+    padding: 0 14px;
+    border: 1.5px solid var(--vx-line);
+    border-radius: 12px;
+    font:
+        400 1rem system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+}
+
+#vx-alt:focus {
+    outline: none;
+    border-color: var(--vx);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--vx) 18%, transparent);
+}
+
+.vx-dialog .vx-help {
+    font-size: 0.88rem;
+}
+
+.vx-dialog .vx-error {
+    color: #b3261e;
+    font-weight: 600;
+}
+
+.vx-dialog .vx-error:empty {
+    display: none;
+}
+
+.vx-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.vx-subtitle {
+    margin: 24px 0 8px;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.vx-lib {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+}
+
+.vx-lib-item {
+    aspect-ratio: 1;
+    padding: 0;
+    border: 3px solid transparent;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--vx-soft);
+    cursor: pointer;
+}
+
+.vx-lib-item:hover {
+    border-color: color-mix(in srgb, var(--vx) 50%, transparent);
+}
+
+.vx-lib-item[aria-pressed='true'] {
+    border-color: var(--vx);
+}
+
+.vx-lib-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Focal point: tap the part of the photo that must always show. */
+.vx-focal {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    line-height: 0;
+    cursor: crosshair;
+    border-radius: 14px;
+    touch-action: manipulation;
+}
+
+.vx-focal .vx-pick-img {
+    width: auto;
+    max-width: 100%;
+}
+
+.vx-focal:focus-visible {
+    outline: 3px solid var(--vx);
+    outline-offset: 3px;
+}
+
+.vx-focal-dot {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--vx) 55%, transparent);
+    box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3);
+    transform: translate(-50%, -50%);
+    transition: left 0.18s var(--vx-ease), top 0.18s var(--vx-ease);
+    pointer-events: none;
+}
+
+.vx-frames {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.3fr;
+    align-items: end;
+    gap: 8px;
+}
+
+.vx-frame {
+    margin: 0;
+    display: grid;
+    gap: 4px;
+}
+
+.vx-frame-box {
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--vx-soft);
+}
+
+.vx-frame-box img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vx-frame figcaption {
+    font-size: 12px;
+    color: var(--vx-muted);
+    text-align: center;
+}
+
+/* Library cell: the photo, and a delete button only when nothing uses it. */
+.vx-lib-cell {
+    position: relative;
+    aspect-ratio: 1;
+}
+
+.vx-lib-cell .vx-lib-item {
+    width: 100%;
+    height: 100%;
+}
+
+.vx-lib-remove {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.92);
+    color: #b3261e;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+    cursor: pointer;
+}
+
+.vx-lib-remove:hover {
+    background: #fff;
+}
+
+.vx-lib-remove svg {
+    width: 18px;
+    height: 18px;
+}
+
+.vx-lib-ask {
+    display: grid;
+    align-content: center;
+    gap: 8px;
+    height: 100%;
+    padding: 8px;
+    border: 1.5px solid #b3261e;
+    border-radius: 14px;
+    background: #fff;
+    text-align: center;
+}
+
+.vx-lib-ask p {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.vx-lib-ask-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+}
+
+.vx-lib-ask .vx-btn {
+    min-height: 36px;
+    padding: 0 6px;
+    font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vx-focal-dot {
+        transition: none;
+    }
+}
+
+.vx-icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 6px;
+    margin-top: 16px;
+}
+
+.vx-icon {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 6px;
+    min-height: 80px;
+    padding: 10px 4px;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    background: var(--vx-soft);
+    color: var(--vx-muted);
+    font:
+        600 0.8rem/1.2 system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    cursor: pointer;
+}
+
+.vx-icon:hover {
+    color: var(--vx-ink);
+}
+
+.vx-icon[aria-pressed='true'] {
+    border-color: var(--vx);
+    color: var(--vx-ink);
+    background: #eaf1ff;
+}
+
+.vx-icon svg {
+    width: 28px;
+    height: 28px;
+    color: var(--vx-ink);
+}
+
+/* ---- Sections ---------------------------------------------------------------- */
+.vx-section {
+    display: contents;
+}
+
+.vx-sec-host {
+    position: relative;
+}
+
+.vx-sec {
+    position: relative;
+    z-index: 6;
+    width: fit-content;
+    margin: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    max-width: calc(100% - 24px);
+    padding: 4px 4px 4px 14px;
+    border-radius: 20px;
+    background: rgb(255 255 255 / 0.96);
+    box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.08),
+        0 6px 18px rgb(0 0 0 / 0.12);
+}
+
+.hero > .vx-sec {
+    position: absolute;
+    top: 88px;
+    left: 16px;
+    margin: 0;
+}
+
+.vx-sec-name {
+    margin-right: 4px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--vx-muted);
+    white-space: nowrap;
+}
+
+.vx-sec-btn {
+    display: inline-grid;
+    place-items: center;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--vx-ink);
+    font:
+        600 0.9rem system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    cursor: pointer;
+}
+
+.vx-sec-btn:hover:not(:disabled) {
+    background: var(--vx-soft);
+}
+
+.vx-sec-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.vx-seg {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--vx-soft);
+}
+
+.vx-seg-btn {
+    min-height: 42px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--vx-muted);
+    font:
+        600 0.88rem system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    cursor: pointer;
+}
+
+.vx-seg-btn[aria-pressed='true'] {
+    background: #fff;
+    color: var(--vx-ink);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+}
+
+.vx-hidden-strip {
+    display: none;
+}
+
+.vx-hidden .vx-hidden-strip {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 8px 16px;
+    background: #fff4dc;
+    color: #8a5300;
+    font-weight: 700;
+}
+
+.vx-hidden .vx-sec-host > :not(.vx-sec, .vx-hidden-strip) {
+    opacity: 0.35;
+    filter: grayscale(0.6);
+}
+
+/* ---- Lists ------------------------------------------------------------------- */
+.vx-item {
+    position: relative;
+}
+
+.vx-item[hidden] {
+    display: none !important;
+}
+
+.vx-remove {
+    position: absolute;
+    z-index: 4;
+    top: -10px;
+    right: -10px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    color: #b3261e;
+    box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.1),
+        0 4px 12px rgb(0 0 0 / 0.15);
+    cursor: pointer;
+}
+
+.vx-remove:disabled {
+    color: #9aa0a6;
+    cursor: not-allowed;
+}
+
+.hours .vx-remove {
+    position: static;
+    display: inline-grid;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+.vx-list-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.vx-add {
+    border-style: dashed;
+    border-color: var(--vx);
+    color: var(--vx);
+}
+
+.vx-list-tools .vx-help {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--vx-muted);
+}
+
+.vx-preview .vx-sec,
+.vx-preview .vx-remove,
+.vx-preview .vx-list-tools,
+.vx-preview .vx-hidden-strip {
+    display: none !important;
+}
+
+.vx-preview .vx-hidden {
+    display: none;
+}
+
+/* Small gallery tiles: icon-only photo button (its aria-label keeps the words). */
+.gallery .vx-photo-btn {
+    top: 8px;
+    right: auto;
+    left: 8px;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+}
+
+.gallery .vx-photo-btn span {
+    display: none;
+}
+
+/* ---- Products and categories in place (catalog and featured list) ---------------- */
+.vx-editing [data-vx-product] {
+    position: relative;
+    cursor: pointer;
+    border-radius: 16px;
+    outline: 2px dashed transparent;
+    outline-offset: 6px;
+    transition: outline-color 0.15s var(--vx-ease);
+}
+
+.vx-editing [data-vx-product]:hover,
+.vx-editing [data-vx-product]:focus-within {
+    outline-color: color-mix(in srgb, var(--vx) 55%, transparent);
+}
+
+/* The "Editar" pill tells the owner the whole card opens the product sheet. */
+.vx-editing [data-vx-product]::after {
+    content: 'Editar';
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--vx);
+    color: #fff;
+    font:
+        700 13px/1.2 system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+    pointer-events: none;
+}
+
+.vx-editing [data-vx-product][hidden] {
+    display: none;
+}
+
+.vx-card-flags {
+    position: absolute;
+    top: 44px;
+    left: 8px;
+    right: 8px;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    pointer-events: none;
+}
+
+.vx-card-flag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--vx);
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.16);
+}
+
+.vx-card-flag-muted {
+    background: var(--vx-ink);
+    color: #fff;
+}
+
+.vx-editing .vx-dim > :not(.vx-card-flags),
+.vx-editing .chip.vx-dim {
+    opacity: 0.5;
+}
+
+.vx-add-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 220px;
+    padding: 24px;
+    border: 2px dashed color-mix(in srgb, var(--vx) 45%, transparent);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--vx) 5%, transparent);
+    color: var(--vx);
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.15s var(--vx-ease);
+}
+
+.vx-add-card span {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.vx-add-card:hover {
+    background: color-mix(in srgb, var(--vx) 12%, transparent);
+}
+
+.vx-chip-add {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 2px dashed color-mix(in srgb, var(--vx) 45%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--vx);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.vx-cat-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.vx-add-card:focus-visible,
+.vx-chip-add:focus-visible {
+    outline: 3px solid var(--vx);
+    outline-offset: 3px;
+}
+
+.vx-preview .vx-dim,
+.vx-preview .vx-add-card,
+.vx-preview .vx-chip-add,
+.vx-preview .vx-cat-tools,
+.vx-preview .vx-card-flags {
+    display: none;
+}
+
+.vx-preview [data-vx-product] {
+    cursor: auto;
+    outline: none;
+}
+
+.vx-preview [data-vx-product]::after {
+    content: none;
+}
+
+/* Product and category sheets */
+.vx-form {
+    display: grid;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.vx-form + .vx-subtitle {
+    margin-top: 28px;
+}
+
+.vx-field {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+}
+
+.vx-field input,
+.vx-field textarea,
+.vx-field select {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 1.5px solid var(--vx-line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--vx-ink);
+    font:
+        400 1rem system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+}
+
+.vx-field textarea {
+    padding: 12px 14px;
+    resize: vertical;
+}
+
+.vx-field input:focus,
+.vx-field textarea:focus,
+.vx-field select:focus {
+    outline: none;
+    border-color: var(--vx);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--vx) 18%, transparent);
+}
+
+.vx-field [aria-invalid='true'] {
+    border-color: #b3261e;
+}
+
+.vx-field .vx-label {
+    margin-top: 0;
+}
+
+.vx-dialog .vx-field-msg {
+    color: #b3261e;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.vx-dialog .vx-field-msg:empty {
+    display: none;
+}
+
+.vx-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+@media (max-width: 360px) {
+    .vx-pair {
+        grid-template-columns: 1fr;
+    }
+}
+
+.vx-checks {
+    display: grid;
+    gap: 2px;
+}
+
+.vx-check {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.vx-check input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    accent-color: var(--vx);
+}
+
+.vx-prod-photo {
+    display: grid;
+    gap: 10px;
+}
+
+.vx-prod-img {
+    width: 100%;
+    max-height: 30svh;
+    object-fit: contain;
+    border-radius: 14px;
+    background: var(--vx-soft);
+}
+
+.vx-prod-noimg {
+    display: grid;
+    place-items: center;
+    height: 120px;
+    border-radius: 14px;
+    background: var(--vx-soft);
+    color: var(--vx-muted);
+    font-weight: 600;
+}
+
+.vx-row-start {
+    justify-content: flex-start;
+}
+
+.vx-danger-zone {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--vx-line);
+}
+
+/* ---- "Diseño" panel ----------------------------------------------------------
+   Beside the page on wide screens, a bottom sheet on phones. No backdrop: the owner
+   watches her own page change. */
+.vx-design {
+    position: fixed;
+    z-index: 1001;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: 400px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.06),
+        0 20px 60px rgb(0 0 0 / 0.22);
+    transform: translateX(calc(100% + 24px));
+    transition: transform 0.26s var(--vx-ease);
+}
+
+.vx-design.open {
+    transform: none;
+}
+
+.vx-design-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 12px 12px 20px;
+    border-bottom: 1px solid var(--vx-line);
+}
+
+/* The page styles h2/h3 with the shop's letters; the panel keeps its own. */
+.vx-design h2,
+.vx-design h3 {
+    font-family: inherit;
+    letter-spacing: 0;
+    color: var(--vx-ink);
+}
+
+.vx-design-head h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.vx-design-body {
+    display: grid;
+    gap: 28px;
+    padding: 20px 20px 28px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.vx-design[aria-busy='true'] .vx-choice[aria-pressed='true'] {
+    cursor: progress;
+}
+
+.vx-group {
+    display: grid;
+    gap: 10px;
+}
+
+.vx-group h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.vx-help {
+    margin: -6px 0 2px;
+    color: var(--vx-muted);
+    font-size: 0.875rem;
+}
+
+.vx-choice {
+    display: grid;
+    gap: 8px;
+    min-height: 48px;
+    padding: 10px;
+    border: 2px solid var(--vx-line);
+    border-radius: 16px;
+    background: #fff;
+    color: var(--vx-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        border-color 0.15s var(--vx-ease),
+        box-shadow 0.15s var(--vx-ease),
+        transform 0.15s var(--vx-ease);
+}
+
+.vx-choice:hover {
+    border-color: #b9b9c2;
+}
+
+.vx-choice:active {
+    transform: scale(0.98);
+}
+
+.vx-choice[aria-pressed='true'] {
+    border-color: var(--vx);
+    box-shadow: 0 0 0 3px rgb(10 102 255 / 0.2);
+}
+
+.vx-choice-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.vx-swatches,
+.vx-fonts,
+.vx-photos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.vx-swatch {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    height: 34px;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+/* "De tus fotos" before its colours are read: the cover photo itself. */
+.vx-swatch-photo {
+    background:
+        var(--vx-photo-img) center / cover no-repeat,
+        var(--vx-line);
+}
+
+.vx-manual {
+    display: grid;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 12px;
+    border: 2px dashed var(--vx-line);
+    border-radius: 16px;
+}
+
+.vx-manual.is-on {
+    border-style: solid;
+    border-color: var(--vx);
+}
+
+.vx-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.vx-picker {
+    width: 100%;
+    height: 48px;
+    padding: 4px;
+    border: 1.5px solid var(--vx-line);
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.vx-warn {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fff4dc;
+    color: #7a4a00;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.vx-aa {
+    font-size: 2rem;
+    line-height: 1.1;
+    color: var(--vx-ink);
+}
+
+.vx-font-sample {
+    margin-top: -4px;
+    color: var(--vx-muted);
+    font-size: 0.8rem;
+}
+
+.vx-photos-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.vx-photos .vx-choice {
+    padding: 6px 6px 10px;
+}
+
+.vx-photo {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: 72px;
+    padding: 8px 10px;
+    overflow: hidden;
+    border-radius: 10px;
+    isolation: isolate;
+}
+
+/* As on the cover: the light filters the photo only, the gradient sits on top. */
+.vx-photo::before,
+.vx-photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
+.vx-photo::before {
+    background: var(--vx-photo-img) center / cover;
+    filter: var(--vx-photo-filter, none);
+}
+
+.vx-photo::after {
+    background: var(--vx-photo-grad);
+}
+
+.vx-photo b {
+    color: #fff;
+    font:
+        800 1rem system-ui,
+        sans-serif;
+}
+
+.vx-photos-4 .vx-photo {
+    height: 56px;
+}
+
+.vx-photos-4 .vx-photo b {
+    display: none;
+}
+
+@media (min-width: 721px) {
+    .vx-design-open .vx-dock {
+        left: 12px;
+        transform: none;
+        width: calc(100% - 436px);
+    }
+}
+
+@media (max-width: 720px) {
+    .vx-design {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-height: 62svh;
+        border-radius: 22px 22px 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+        transform: translateY(105%);
+    }
+
+    .vx-design-open .vx-dock {
+        display: none;
+    }
+
+    .vx-design-open.vx-editing {
+        padding-bottom: 62svh;
+    }
+
+    /* Four buttons fit in 375 px: the lighter two stack their icon over the label. */
+    .vx-dock-actions {
+        grid-template-columns: auto auto 1fr auto;
+    }
+
+    .vx-btn-tile {
+        flex-direction: column;
+        gap: 2px;
+        min-height: 52px;
+        padding: 0 10px;
+        border-radius: 16px;
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vx-design,
+    .vx-choice {
+        transition: none;
+    }
+}
+
+/* Design panel note that only applies to the "Al lado" cover. */
+.vx-split-only {
+    display: none;
+}
+
+body:has(.hero-split) .vx-split-only {
+    display: block;
+    margin-top: 10px;
+}

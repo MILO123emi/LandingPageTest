@@ -47,3 +47,8 @@ yarn-error.log
 /CLAUDE.md
 /AGENTS.md
 /PLAN-VITRINA*.md
+
+# Business brand files: deployed by rsync, never in the public repo
+/public/brand
+/websiteLogo
+/.playwright-mcp

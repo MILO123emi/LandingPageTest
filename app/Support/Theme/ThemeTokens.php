@@ -9,11 +9,14 @@ use App\Models\Site;
  * ThemeCatalog or is a validated #RRGGBB colour, so the output is safe inside <style>.
  *
  * Theme JSON (sites.theme / sites.draft_theme):
- *   palette        "original" | ThemeCatalog::PALETTES key
+ *   palette        "original" | "manual" | ThemeCatalog::PALETTES key
  *   colors         the shop's own colours, used when palette = original
+ *   manual         #RRGGBB main colour picked by hand, used when palette = manual
+ *   auto           {primary, accent_hue} PhotoPalette took from the cover photo, used when palette = auto
  *   font           "original" | ThemeCatalog::SELECTABLE_FONT_PAIRS key
  *   font_original  ThemeCatalog::FONT_PAIRS key the shop started with
  *   gradient       ThemeCatalog::GRADIENTS key
+ *   hero_light     ThemeCatalog::HERO_LIGHTS key, brightness of the cover photo
  *   overlay        #RRGGBB used by the "original" gradient
  *   door_button    "primary" | "accent", colour of the button on the home page card
  */
@@ -52,6 +55,7 @@ final class ThemeTokens
             '--head-track' => $font['track'],
             '--hero-weight' => (string) $font['hero_weight'],
             '--hero-overlay' => self::gradient($theme, $overlay),
+            '--hero-filter' => ThemeCatalog::HERO_LIGHTS[self::heroLight($theme)]['filter'],
             '--door-bg' => $doorAccent ? 'var(--accent)' : 'var(--primary)',
             '--door-ink' => $doorAccent ? 'var(--ink)' : 'var(--on-primary)',
         ];
@@ -61,6 +65,25 @@ final class ThemeTokens
     public static function inline(array $tokens): string
     {
         return collect($tokens)->map(fn (string $value, string $name): string => "{$name}: {$value}")->implode('; ');
+    }
+
+    /**
+     * The colours PhotoPalette picked from the cover photo, when they are still valid.
+     *
+     * @param  array<string, mixed>  $theme
+     * @return array{primary: string, accent_hue: float|null}|null
+     */
+    public static function auto(array $theme): ?array
+    {
+        $auto = is_array($theme['auto'] ?? null) ? $theme['auto'] : [];
+        $primary = self::hex($auto['primary'] ?? null);
+        $hue = $auto['accent_hue'] ?? null;
+
+        if ($primary === null || ! ContrastGuard::primaryReadable($primary)) {
+            return null;
+        }
+
+        return ['primary' => $primary, 'accent_hue' => is_numeric($hue) ? fmod(abs((float) $hue), 360) : null];
     }
 
     public static function hex(mixed $value): ?string
@@ -79,6 +102,18 @@ final class ThemeTokens
 
         if (is_string($palette) && isset(ThemeCatalog::PALETTES[$palette])) {
             return ThemeCatalog::PALETTES[$palette]['colors'];
+        }
+
+        $manual = self::hex($theme['manual'] ?? null);
+
+        if ($palette === ThemeCatalog::PALETTE_MANUAL && $manual !== null && ContrastGuard::primaryReadable($manual)) {
+            return DerivedPalette::from($manual);
+        }
+
+        $auto = self::auto($theme);
+
+        if ($palette === ThemeCatalog::PALETTE_AUTO && $auto !== null) {
+            return DerivedPalette::from($auto['primary'], $auto['accent_hue']);
         }
 
         $own = is_array($theme['colors'] ?? null) ? $theme['colors'] : [];
@@ -108,6 +143,14 @@ final class ThemeTokens
         return is_string($original) && isset(ThemeCatalog::FONT_PAIRS[$original])
             ? ThemeCatalog::FONT_PAIRS[$original]
             : ThemeCatalog::FONT_PAIRS[ThemeCatalog::DEFAULT_FONT_PAIR];
+    }
+
+    /** @param array<string, mixed> $theme */
+    public static function heroLight(array $theme): string
+    {
+        $light = $theme['hero_light'] ?? null;
+
+        return is_string($light) && isset(ThemeCatalog::HERO_LIGHTS[$light]) ? $light : ThemeCatalog::DEFAULT_HERO_LIGHT;
     }
 
     /** @param array<string, mixed> $theme */

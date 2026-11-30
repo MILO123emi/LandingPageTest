@@ -9,9 +9,9 @@
 <section class="section{{ $alt ? ' alt' : '' }}" id="ubicacion">
     <div class="wrap location">
         <div class="section-head reveal" style="margin:0">
-            <h2><x-site.text :value="$content['title'] ?? 'Visítanos'" /></h2>
-            @if (! empty($content['address']))
-                <p class="lead"><x-site.text :value="$content['address']" /></p>
+            <h2><x-site.text :value="$content['title'] ?? 'Visítanos'" :section="$section" field="title" /></h2>
+            @if (! empty($content['address']) || $editing)
+                <p class="lead"><x-site.text :value="$content['address'] ?? ''" :section="$section" field="address" /></p>
             @endif
             @if ($mapsUrl)
                 <div><a class="btn btn-primary" href="{{ $mapsUrl }}" target="_blank" rel="noopener"><x-site.icon name="pin" stroke="2" />Cómo llegar</a></div>
@@ -21,10 +21,10 @@
             <div>
                 <dt>Horario</dt>
                 <dd>
-                    @if ($hours !== [])
-                        <ul class="hours">
+                    @if ($hours !== [] || $editing)
+                        <ul class="hours" {{ \App\Support\Editor\SectionLists::listAttributes($section, 'hours') }}>
                             @foreach ($hours as $row)
-                                <li><span>{{ $row['days'] ?? '' }}</span> · <x-site.text :value="$row['time'] ?? ''" /></li>
+                                <li @if ($editing) data-edit-item="{{ $loop->index }}" @endif><span><x-site.text :value="$row['days'] ?? ''" :section="$section" :field="'hours.'.$loop->index.'.days'" /></span> · <x-site.text :value="$row['time'] ?? ''" :section="$section" :field="'hours.'.$loop->index.'.time'" /></li>
                             @endforeach
                         </ul>
                     @else

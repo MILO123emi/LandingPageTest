@@ -1,3 +1,5 @@
+import type { AuthRoutes } from '@/lib/authRoutes';
+import type { AuthArtPhoto } from '@/types/brand';
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
 import type { AdminSite } from '@/types/site';
@@ -19,10 +21,13 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            brand: { logo: string | null };
+            authArt: AuthArtPhoto[];
             auth: Auth;
             sidebarOpen: boolean;
             adminSites: AdminSite[];
             currentSite: AdminSite | null;
+            authRoutes: AuthRoutes;
             [key: string]: unknown;
         };
     }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToSite;
+use App\Models\Concerns\HasDraft;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,6 +22,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $media_id
  * @property int $position
  * @property bool $is_visible
+ * @property array<string, mixed>|null $draft
+ * @property bool $draft_deleted
+ * @property Carbon|null $published_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read int|null $products_count
@@ -29,9 +33,16 @@ use Illuminate\Support\Carbon;
 class Category extends Model
 {
     use BelongsToSite;
+    use HasDraft;
 
     /** @use HasFactory<CategoryFactory> */
     use HasFactory;
+
+    /** @return list<string> */
+    public static function draftable(): array
+    {
+        return ['name', 'description', 'media_id', 'position', 'is_visible'];
+    }
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -54,6 +65,6 @@ class Category extends Model
     /** @param Builder<Category> $query */
     public function scopeVisible(Builder $query): void
     {
-        $query->where('is_visible', true)->orderBy('position')->orderBy('id');
+        $query->live()->where('is_visible', true)->orderBy('position')->orderBy('id');
     }
 }

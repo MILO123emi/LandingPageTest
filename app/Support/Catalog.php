@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Public catalog queries. Must run after ResolveSite, so the BelongsToSite scope limits
+ * Public catalog queries: only published rows, never drafts. Must run after ResolveSite, so the BelongsToSite scope limits
  * every query to the current site.
  */
 final class Catalog
@@ -30,7 +30,7 @@ final class Catalog
     {
         return Product::query()
             ->visible()
-            ->whereHas('category', fn (Builder $query) => $query->where('is_visible', true));
+            ->whereHas('category', fn (Builder $query) => $query->live()->where('is_visible', true));
     }
 
     /** @return LengthAwarePaginator<int, Product> */
@@ -56,7 +56,7 @@ final class Catalog
     {
         return Category::query()
             ->visible()
-            ->withCount(['products' => fn (Builder $query) => $query->where('is_visible', true)])
+            ->withCount(['products' => fn (Builder $query) => $query->whereNotNull('products.published_at')->where('is_visible', true)])
             ->get()
             ->filter(fn (Category $category): bool => $category->products_count > 0)
             ->values();

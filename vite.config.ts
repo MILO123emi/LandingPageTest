@@ -18,6 +18,10 @@ export default defineConfig({
                 'resources/js/app.ts',
                 'resources/css/site.css',
                 'resources/js/site.ts',
+                'resources/css/admin-bar.css',
+                'resources/js/admin-bar.ts',
+                'resources/css/editor.css',
+                'resources/js/editor/main.ts',
             ],
             refresh: true,
             fonts: [

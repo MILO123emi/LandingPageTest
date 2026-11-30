@@ -5,7 +5,7 @@ import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { dashboard } from '@/routes';
+import dashboard from '@/actions/App/Http/Controllers/Admin/AdminHomeController';
 import type { AdminSite } from '@/types/site';
 
 defineOptions({

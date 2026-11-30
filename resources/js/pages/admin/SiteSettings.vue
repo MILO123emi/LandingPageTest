@@ -11,7 +11,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { dashboard } from '@/routes';
+import { Textarea } from '@/components/ui/textarea';
+import dashboard from '@/actions/App/Http/Controllers/Admin/AdminHomeController';
 import { edit as settingsEdit } from '@/routes/admin/settings';
 import { publish } from '@/routes/admin/sites';
 import type { AdminSite } from '@/types/site';
@@ -26,6 +27,8 @@ type Settings = {
     maps_link: string;
     lat: number | null;
     lng: number | null;
+    seo_title: string;
+    description: string;
 };
 
 defineOptions({
@@ -227,6 +230,38 @@ function publishChanges() {
                             <Input id="lng" v-model="settingsForm.lng" class="h-11" inputmode="decimal" placeholder="-86.7901" :aria-invalid="!!settingsForm.errors.lng" />
                             <InputError :message="settingsForm.errors.lng" />
                         </div>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Cómo se ve en Google</CardTitle>
+                    <CardDescription>También es lo que aparece cuando alguien comparte tu tienda por WhatsApp.</CardDescription>
+                </CardHeader>
+                <CardContent class="grid gap-4">
+                    <div class="grid gap-2">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <Label for="seo-title">Título</Label>
+                            <span class="text-xs text-muted-foreground tabular-nums">{{ settingsForm.seo_title.length }}/60</span>
+                        </div>
+                        <Input id="seo-title" v-model="settingsForm.seo_title" class="h-11" maxlength="60" :placeholder="site.name" :aria-invalid="!!settingsForm.errors.seo_title" />
+                        <InputError :message="settingsForm.errors.seo_title" />
+                    </div>
+                    <div class="grid gap-2">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <Label for="description">Descripción</Label>
+                            <span class="text-xs text-muted-foreground tabular-nums">{{ settingsForm.description.length }}/160</span>
+                        </div>
+                        <Textarea
+                            id="description"
+                            v-model="settingsForm.description"
+                            class="min-h-24"
+                            maxlength="160"
+                            placeholder="Qué vendés y dónde estás, en una o dos frases."
+                            :aria-invalid="!!settingsForm.errors.description"
+                        />
+                        <InputError :message="settingsForm.errors.description" />
                     </div>
                 </CardContent>
             </Card>
