@@ -24,7 +24,19 @@ class EditorPhotoRequest extends FormRequest
             'alt' => ['nullable', 'string', 'max:200'],
             // The six colours the browser measured (photo-colors.ts), as JSON. Optional: a photo without them still works.
             'palette' => ['nullable', 'string', 'max:2000', 'json'],
+            // The part of the photo that must stay visible in every frame (0 to 1 from the top left).
+            'focal_x' => ['nullable', 'numeric', 'between:0,1', 'required_with:focal_y'],
+            'focal_y' => ['nullable', 'numeric', 'between:0,1', 'required_with:focal_x'],
         ];
+    }
+
+    /** @return array{0: float, 1: float}|null */
+    public function focal(): ?array
+    {
+        $x = $this->validated('focal_x');
+        $y = $this->validated('focal_y');
+
+        return is_numeric($x) && is_numeric($y) ? [(float) $x, (float) $y] : null;
     }
 
     /** @return array<string, array{hex: string, population: int}>|null */

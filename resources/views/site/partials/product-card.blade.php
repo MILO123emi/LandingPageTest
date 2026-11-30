@@ -22,7 +22,7 @@
         'price' => $product->price,
         'unit' => $product->unit,
         'media_id' => $product->media_id,
-        'photo' => $media?->url(),
+        'photo' => $media?->thumbUrl(),
         'is_visible' => $product->is_visible,
         'is_available' => $product->is_available,
         'is_featured' => $product->is_featured,

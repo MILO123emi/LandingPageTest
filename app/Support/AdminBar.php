@@ -38,7 +38,7 @@ final class AdminBar
         $logoFor = function (Site $site) use ($logos): ?string {
             $media = $logos->get((int) ($site->settings['logo_media_id'] ?? 0));
 
-            return $media instanceof Media && $media->site_id === $site->id ? $media->url() : null;
+            return $media instanceof Media && $media->site_id === $site->id ? $media->thumbUrl() : null;
         };
 
         return [

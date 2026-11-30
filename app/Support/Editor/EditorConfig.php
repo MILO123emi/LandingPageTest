@@ -38,6 +38,7 @@ final class EditorConfig
                 'categoryMove' => route('admin.editor.categories.move', [$site, '__ID__']),
                 'theme' => route('admin.editor.theme', $site),
                 'mediaColors' => route('admin.editor.media.colors', [$site, '__ID__']),
+                'mediaDestroy' => route('admin.editor.media.destroy', [$site, '__ID__']),
             ],
             'design' => DesignOptions::for($site),
             'catalog' => [

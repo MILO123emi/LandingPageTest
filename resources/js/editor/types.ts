@@ -59,6 +59,7 @@ export type EditorConfig = {
         theme: string;
         /** The photo id replaces `__ID__`. */
         mediaColors: string;
+        mediaDestroy: string;
     };
     design: DesignOptions;
     catalog: {

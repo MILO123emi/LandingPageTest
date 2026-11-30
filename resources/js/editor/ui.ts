@@ -50,6 +50,7 @@ export const ICONS = {
     down: 'M12 5v14M6 13l6 6 6-6',
     plus: 'M12 5v14M5 12h14',
     camera: 'M4 8h3l2-3h6l2 3h3v11H4V8Zm8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+    trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
     palette:
         'M12 21a9 9 0 1 1 9-9c0 2-1.5 3-3.5 3H15a2 2 0 0 0-1.5 3.3c.6.8.1 2.7-1.5 2.7ZM7.5 11h.01M10 7.5h.01M14 7.5h.01M16.5 11h.01',
 };

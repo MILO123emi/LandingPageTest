@@ -18,7 +18,7 @@
                         <div class="ph" aria-hidden="true"></div>
                     @endif
                     @if ($door['logo'])
-                        <img class="logo" src="{{ $door['logo']->url() }}" alt="" width="72" height="72">
+                        <img class="logo" src="{{ $door['logo']->thumbUrl() }}" alt="" width="72" height="72">
                     @else
                         <span class="brand-mark" aria-hidden="true">{{ mb_substr($door['site']->name, 0, 1) }}</span>
                     @endif

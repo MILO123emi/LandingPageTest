@@ -21,6 +21,7 @@ use App\Models\Media;
 use App\Models\Site;
 use App\Models\SiteRevision;
 use App\Support\Editor\DraftSummary;
+use App\Support\Media\MediaUsage;
 use App\Support\MediaStore;
 use App\Support\Theme\DesignOptions;
 use App\Support\Theme\ThemeTokens;
@@ -136,14 +137,30 @@ class EditorController extends Controller
     public function media(Site $site): JsonResponse
     {
         $media = Media::query()->latest('id')->limit(60)->get();
+        $used = MediaUsage::usedIds($site);
 
-        return response()->json(['media' => $media->map(fn (Media $item): array => self::photo($item))->all()]);
+        return response()->json(['media' => $media->map(fn (Media $item): array => self::photo($item, in_array($item->id, $used, true)))->all()]);
+    }
+
+    /** Deletes a photo of the library, only when nothing (live, draft or history) uses it. */
+    public function destroyMedia(Site $site, int $media): JsonResponse
+    {
+        // Looked up after site.manage, so the BelongsToSite scope keeps it inside this site.
+        $photo = Media::query()->findOrFail($media);
+
+        if (MediaUsage::isUsed($site, $photo->id)) {
+            return response()->json(['message' => 'Esta foto se usa en la página o en una versión guardada. Cambiala allí antes de borrarla.'], 422);
+        }
+
+        MediaStore::delete($photo);
+
+        return response()->json(['deleted' => $photo->id]);
     }
 
     public function upload(EditorPhotoRequest $request, Site $site): JsonResponse
     {
         try {
-            $media = MediaStore::store($site, $request->file('photo'), $request->string('alt')->trim()->toString());
+            $media = MediaStore::store($site, $request->file('photo'), $request->string('alt')->trim()->toString(), $request->focal());
             $palette = $request->palette();
 
             if ($palette !== null) {
@@ -156,10 +173,10 @@ class EditorController extends Controller
         return response()->json(['media' => self::photo($media)], 201);
     }
 
-    /** @return array{id: int, url: string, alt: string} */
-    private static function photo(Media $media): array
+    /** @return array{id: int, url: string, thumb: string, position: string, alt: string, used: bool} */
+    private static function photo(Media $media, bool $used = false): array
     {
-        return ['id' => $media->id, 'url' => $media->url(), 'alt' => $media->alt];
+        return ['id' => $media->id, 'url' => $media->url(), 'thumb' => $media->thumbUrl(), 'position' => $media->objectPosition(), 'alt' => $media->alt, 'used' => $used];
     }
 
     public function publish(Request $request, Site $site): JsonResponse

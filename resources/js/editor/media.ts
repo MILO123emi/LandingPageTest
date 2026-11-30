@@ -7,7 +7,26 @@ import { ICONS, el, icon, openSheet, toast } from './ui';
 
 const MAX_SIDE = 2400;
 
-export type Photo = { id: number; url: string; alt: string };
+export type Photo = {
+    id: number;
+    url: string;
+    thumb?: string;
+    /** CSS object-position from the focal point. */
+    position?: string;
+    alt: string;
+    /** True when the page, a draft or a saved version uses it: it cannot be deleted. */
+    used?: boolean;
+};
+
+/** Point of the photo that must stay visible in every frame, 0–1 from the top left. */
+type Focal = { x: number; y: number };
+
+/** The frames the page shows photos in, to preview the focal point. */
+const FRAMES: Array<{ label: string; ratio: string }> = [
+    { label: 'Portada', ratio: '16 / 7' },
+    { label: 'Cuadro', ratio: '1 / 1' },
+    { label: 'Tarjeta', ratio: '4 / 3' },
+];
 
 export type MediaTools = {
     /** Wires photos and icons inside `root` (the page, or a section just re-rendered). */
@@ -91,6 +110,30 @@ export function initMedia(config: EditorConfig, saver: Saver): MediaTools {
             el('span', {}, 'Subir foto del celular'),
         );
         const preview = el('img', { class: 'vx-pick-img', alt: '' });
+        const dot = el('span', { class: 'vx-focal-dot', 'aria-hidden': 'true' });
+        const stage = el(
+            'div',
+            {
+                class: 'vx-focal',
+                role: 'slider',
+                tabindex: '0',
+                'aria-label': 'Parte más importante de la foto',
+                'aria-describedby': 'vx-focal-help',
+            },
+            preview,
+            dot,
+        );
+        const frames = FRAMES.map(({ label: name, ratio }) => {
+            const image = el('img', { alt: '' });
+            const frame = el(
+                'figure',
+                { class: 'vx-frame' },
+                el('div', { class: 'vx-frame-box', style: `aspect-ratio: ${ratio}` }, image),
+                el('figcaption', {}, name),
+            );
+
+            return { frame, image };
+        });
         const alt = el('input', {
             id: 'vx-alt',
             type: 'text',
@@ -111,7 +154,18 @@ export function initMedia(config: EditorConfig, saver: Saver): MediaTools {
         const pick = el(
             'div',
             { class: 'vx-pick', hidden: true },
-            preview,
+            el(
+                'p',
+                { class: 'vx-label', id: 'vx-focal-help' },
+                'Tocá la parte más importante',
+            ),
+            stage,
+            el(
+                'p',
+                { class: 'vx-help' },
+                'Esa parte siempre se ve, aunque la foto se recorte. Así se verá:',
+            ),
+            el('div', { class: 'vx-frames' }, ...frames.map(({ frame }) => frame)),
             el(
                 'label',
                 { class: 'vx-label', for: 'vx-alt' },
@@ -142,9 +196,58 @@ export function initMedia(config: EditorConfig, saver: Saver): MediaTools {
 
         let chosen: Blob | null = null;
         let previewUrl = '';
+        let focal: Focal = { x: 0.5, y: 0.5 };
+
+        const showFocal = (): void => {
+            const x = Math.round(focal.x * 100);
+            const y = Math.round(focal.y * 100);
+            dot.style.left = `${x}%`;
+            dot.style.top = `${y}%`;
+            stage.setAttribute('aria-valuetext', `${x}% desde la izquierda, ${y}% desde arriba`);
+            frames.forEach(({ image }) => {
+                image.style.objectPosition = `${x}% ${y}%`;
+            });
+        };
+
+        const clamp = (value: number): number => Math.min(1, Math.max(0, value));
+
+        // The dot sits on the visible picture, which is letterboxed inside the stage.
+        stage.addEventListener('click', (event) => {
+            const box = preview.getBoundingClientRect();
+            const scale = Math.min(
+                box.width / (preview.naturalWidth || 1),
+                box.height / (preview.naturalHeight || 1),
+            );
+            const width = preview.naturalWidth * scale;
+            const height = preview.naturalHeight * scale;
+            const left = box.left + (box.width - width) / 2;
+            const top = box.top + (box.height - height) / 2;
+            focal = {
+                x: clamp((event.clientX - left) / (width || 1)),
+                y: clamp((event.clientY - top) / (height || 1)),
+            };
+            showFocal();
+        });
+        stage.addEventListener('keydown', (event) => {
+            const step = event.shiftKey ? 0.1 : 0.05;
+            const moves: Record<string, [number, number]> = {
+                ArrowLeft: [-step, 0],
+                ArrowRight: [step, 0],
+                ArrowUp: [0, -step],
+                ArrowDown: [0, step],
+            };
+            const move = moves[event.key];
+
+            if (move) {
+                event.preventDefault();
+                focal = { x: clamp(focal.x + move[0]), y: clamp(focal.y + move[1]) };
+                showFocal();
+            }
+        });
 
         const reset = (): void => {
             chosen = null;
+            focal = { x: 0.5, y: 0.5 };
             URL.revokeObjectURL(previewUrl);
             pick.hidden = true;
             upload.hidden = false;
@@ -174,6 +277,11 @@ export function initMedia(config: EditorConfig, saver: Saver): MediaTools {
             upload.disabled = false;
             previewUrl = URL.createObjectURL(chosen);
             preview.src = previewUrl;
+            frames.forEach(({ image }) => {
+                image.src = previewUrl;
+            });
+            focal = { x: 0.5, y: 0.5 };
+            showFocal();
             pick.hidden = false;
             upload.hidden = true;
             alt.focus();
@@ -194,8 +302,10 @@ export function initMedia(config: EditorConfig, saver: Saver): MediaTools {
                     config,
                     chosen,
                     alt.value.trim(),
+                    focal,
                 );
-                library = [photo, ...(library ?? [])];
+                photo.used = true;
+                library = [photo, ...(library ?? []).filter((item) => item.id !== photo.id)];
                 onChoose(photo);
                 sheet.close();
                 toast('Foto cambiada. Tus clientes la ven cuando publiques.');
@@ -222,25 +332,89 @@ export function initMedia(config: EditorConfig, saver: Saver): MediaTools {
                     ? 'Todavía no hay fotos. Subí la primera.'
                     : '';
 
-            library.forEach((photo) => {
-                const item = el(
-                    'button',
-                    {
-                        class: 'vx-lib-item',
-                        type: 'button',
-                        'aria-pressed': String(String(photo.id) === current),
-                    },
-                    el('img', {
-                        src: photo.url,
-                        alt: photo.alt || 'Foto sin descripción',
-                        loading: 'lazy',
-                    }),
-                );
-                item.addEventListener('click', () => {
-                    onChoose(photo);
-                    sheet.close();
-                });
-                grid.append(item);
+            library.forEach((photo) => grid.append(libraryCell(photo)));
+        };
+
+        const libraryCell = (photo: Photo): HTMLElement => {
+            const cell = el('div', { class: 'vx-lib-cell' });
+            const item = el(
+                'button',
+                {
+                    class: 'vx-lib-item',
+                    type: 'button',
+                    'aria-pressed': String(String(photo.id) === current),
+                },
+                el('img', {
+                    src: photo.thumb ?? photo.url,
+                    alt: photo.alt || 'Foto sin descripción',
+                    loading: 'lazy',
+                }),
+            );
+            item.addEventListener('click', () => {
+                photo.used = true;
+                onChoose(photo);
+                sheet.close();
+            });
+            cell.append(item);
+
+            if (photo.used) {
+                return cell;
+            }
+
+            const remove = el(
+                'button',
+                { class: 'vx-lib-remove', type: 'button' },
+                icon(ICONS.trash),
+            );
+            remove.setAttribute(
+                'aria-label',
+                `Borrar foto${photo.alt ? `: ${photo.alt}` : ''}`,
+            );
+            remove.addEventListener('click', () => askDelete(cell, photo));
+            cell.append(remove);
+
+            return cell;
+        };
+
+        // The confirmation lives inside the photo's own cell: no browser dialog.
+        const askDelete = (cell: HTMLElement, photo: Photo): void => {
+            const cancel = el('button', { class: 'vx-btn', type: 'button' }, 'No');
+            const confirm = el(
+                'button',
+                { class: 'vx-btn vx-btn-danger', type: 'button' },
+                'Borrar',
+            );
+            const ask = el(
+                'div',
+                { class: 'vx-lib-ask', role: 'group', 'aria-label': '¿Borrar esta foto?' },
+                el('p', {}, '¿Borrar esta foto?'),
+                el('div', { class: 'vx-lib-ask-row' }, cancel, confirm),
+            );
+            const original = Array.from(cell.childNodes);
+            cell.replaceChildren(ask);
+            cancel.focus();
+
+            cancel.addEventListener('click', () => {
+                cell.replaceChildren(...original);
+                cell.querySelector<HTMLElement>('.vx-lib-remove')?.focus();
+            });
+            confirm.addEventListener('click', async () => {
+                cancel.disabled = true;
+                confirm.disabled = true;
+                confirm.textContent = 'Borrando…';
+
+                try {
+                    await deletePhoto(config, photo.id);
+                    library = (library ?? []).filter((item) => item.id !== photo.id);
+                    renderLibrary();
+                    toast('Foto borrada.');
+                } catch (failure) {
+                    cell.replaceChildren(...original);
+                    libStatus.textContent =
+                        failure instanceof Error
+                            ? failure.message
+                            : 'No se pudo borrar la foto.';
+                }
             });
         };
 
@@ -292,6 +466,7 @@ export function initMedia(config: EditorConfig, saver: Saver): MediaTools {
             target.removeAttribute('srcset');
             target.src = photo.url;
             target.alt = photo.alt;
+            target.style.objectPosition = photo.position ?? '';
 
             return;
         }
@@ -303,6 +478,7 @@ export function initMedia(config: EditorConfig, saver: Saver): MediaTools {
             'data-edit-media': key,
             'data-edit-label': target.dataset.editLabel,
         });
+        image.style.objectPosition = photo.position ?? '';
 
         if (!target.closest('.hero')) {
             image.addEventListener('click', () => {
@@ -453,15 +629,51 @@ async function shrink(file: File): Promise<Blob> {
     }
 }
 
+async function deletePhoto(config: EditorConfig, id: number): Promise<void> {
+    let response: Response;
+
+    try {
+        response = await fetch(
+            config.urls.mediaDestroy.replace('__ID__', String(id)),
+            {
+                method: 'DELETE',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': config.csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            },
+        );
+    } catch {
+        throw new Error('No hay conexión. Probá otra vez cuando tengas señal.');
+    }
+
+    if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as {
+            message?: string;
+        };
+
+        throw new Error(
+            response.status === 422 && data.message
+                ? data.message
+                : 'No se pudo borrar la foto. Probá otra vez.',
+        );
+    }
+}
+
 async function uploadPhoto(
     config: EditorConfig,
     photo: Blob,
     alt: string,
+    focal: Focal,
 ): Promise<Photo> {
     const body = new FormData();
     const name = photo instanceof File ? photo.name : 'foto.jpg';
     body.append('photo', photo, name);
     body.append('alt', alt);
+    body.append('focal_x', focal.x.toFixed(4));
+    body.append('focal_y', focal.y.toFixed(4));
 
     // Its colours travel with it, for "De tus fotos" in the "Diseño" panel.
     const palette = await readPalette(photo);
