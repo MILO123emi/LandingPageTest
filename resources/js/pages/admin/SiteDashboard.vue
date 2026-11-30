@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ChevronRight, Package, Settings2, Tags } from '@lucide/vue';
+import { ChevronRight, CircleHelp, Package, Settings2, Tags } from '@lucide/vue';
 import { ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import dashboard from '@/actions/App/Http/Controllers/Admin/AdminHomeController';
+import { help } from '@/routes/admin';
 import { index as categoriesIndex } from '@/routes/admin/categories';
 import { index as productsIndex } from '@/routes/admin/products';
 import { edit as settingsEdit } from '@/routes/admin/settings';
@@ -43,6 +44,7 @@ const shortcuts = [
     { title: 'Productos', description: () => `${props.counts.products} en tu catálogo`, href: productsIndex(props.site.slug), icon: Package },
     { title: 'Categorías', description: () => `${props.counts.categories} para ordenar el catálogo`, href: categoriesIndex(props.site.slug), icon: Tags },
     { title: 'Ajustes', description: () => 'WhatsApp, redes, ubicación y precios', href: settingsEdit(props.site.slug), icon: Settings2 },
+    { title: 'Ayuda', description: () => 'Cómo cambiar fotos, productos y publicar', href: help(), icon: CircleHelp },
 ];
 </script>
 
@@ -69,7 +71,7 @@ const shortcuts = [
             </CardFooter>
         </Card>
 
-        <nav aria-label="Secciones de la tienda" class="grid gap-3 sm:grid-cols-3">
+        <nav aria-label="Secciones de la tienda" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Link
                 v-for="item in shortcuts"
                 :key="item.title"

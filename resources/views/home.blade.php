@@ -13,7 +13,8 @@
             @foreach ($doors as $door)
                 <a class="door" href="{{ route('site.show', $door['site']->path) }}" style="{{ \App\Support\Theme\ThemeTokens::inline($door['tokens']) }}">
                     @if ($door['background'])
-                        <img class="bg" src="{{ $door['background']->url() }}" alt="" style="object-position: {{ $door['background']->objectPosition() }}" @if ($loop->index > 1) loading="lazy" @endif>
+                        {{-- Doors are tall and cropped with object-fit: cover, so on wide screens the image needs about one viewport height of width. --}}
+                        <x-site.img class="bg" :media="$door['background']" alt="" sizes="(min-width: 1200px) 100vh, (min-width: 700px) 50vw, 100vw" :eager="$loop->first" />
                     @else
                         <div class="ph" aria-hidden="true"></div>
                     @endif
