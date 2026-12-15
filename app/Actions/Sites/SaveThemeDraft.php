@@ -4,6 +4,7 @@ namespace App\Actions\Sites;
 
 use App\Models\Site;
 use App\Support\Theme\CoverPhoto;
+use App\Support\Theme\CustomPalette;
 use App\Support\Theme\ThemeCatalog;
 use App\Support\Theme\ThemeTokens;
 use Illuminate\Support\Facades\DB;
@@ -14,9 +15,15 @@ use Illuminate\Support\Facades\DB;
  */
 final class SaveThemeDraft
 {
-    /** @param array<string, string> $changes validated by EditorThemeRequest */
+    /** @param array<string, mixed> $changes validated by EditorThemeRequest */
     public static function handle(Site $site, array $changes): Site
     {
+        // The owner's palette is stored as it will be painted: accents already readable.
+        if (array_key_exists('custom', $changes)) {
+            $custom = CustomPalette::clean($changes['custom']);
+            $changes['custom'] = $custom === null ? null : CustomPalette::fit($custom);
+        }
+
         return DB::transaction(function () use ($site, $changes): Site {
             /** @var Site $locked */
             $locked = Site::query()->lockForUpdate()->findOrFail($site->id);

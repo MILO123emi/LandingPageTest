@@ -33,6 +33,12 @@ final class DesignOptions
             $palettes[] = ['key' => $key, 'label' => $palette['label'], 'swatch' => self::swatch($palette['colors'])];
         }
 
+        $custom = CustomPalette::clean($theme['custom'] ?? null);
+
+        if ($custom !== null) {
+            $palettes[] = ['key' => ThemeCatalog::PALETTE_CUSTOM, 'label' => $custom['name'], 'swatch' => self::swatch(CustomPalette::colors($custom))];
+        }
+
         $fonts = is_string($theme['font_original'] ?? null)
             ? [['key' => 'original', 'label' => 'Original de la tienda', 'head' => $original['--font-head'], 'body' => $original['--font-body'], 'weight' => (int) $original['--head-weight']]]
             : [];
@@ -66,7 +72,7 @@ final class DesignOptions
 
     /**
      * @param  array<string, mixed>  $theme
-     * @return array{palette: string, manual: string|null, font: string, gradient: string, hero_light: string}
+     * @return array{palette: string, manual: string|null, custom: array{name: string, primary: string, accent: string, accent_2: string}|null, font: string, gradient: string, hero_light: string}
      */
     public static function choice(array $theme): array
     {
@@ -77,6 +83,7 @@ final class DesignOptions
         return [
             'palette' => is_string($palette) ? $palette : ThemeCatalog::PALETTE_ORIGINAL,
             'manual' => ThemeTokens::hex($theme['manual'] ?? null),
+            'custom' => CustomPalette::clean($theme['custom'] ?? null),
             'font' => is_string($font) ? $font : 'original',
             'gradient' => is_string($gradient) ? $gradient : 'original',
             'hero_light' => ThemeTokens::heroLight($theme),

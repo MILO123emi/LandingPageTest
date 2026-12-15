@@ -13,6 +13,7 @@ use App\Models\Site;
  *   colors         the shop's own colours, used when palette = original
  *   manual         #RRGGBB main colour picked by hand, used when palette = manual
  *   auto           {primary, accent_hue} PhotoPalette took from the cover photo, used when palette = auto
+ *   custom         {name, primary, accent, accent_2} the owner's own palette, used when palette = custom
  *   font           "original" | ThemeCatalog::SELECTABLE_FONT_PAIRS key
  *   font_original  ThemeCatalog::FONT_PAIRS key the shop started with
  *   gradient       ThemeCatalog::GRADIENTS key
@@ -108,6 +109,12 @@ final class ThemeTokens
 
         if ($palette === ThemeCatalog::PALETTE_MANUAL && $manual !== null && ContrastGuard::primaryReadable($manual)) {
             return DerivedPalette::from($manual);
+        }
+
+        $custom = CustomPalette::clean($theme['custom'] ?? null);
+
+        if ($palette === ThemeCatalog::PALETTE_CUSTOM && $custom !== null && ContrastGuard::primaryReadable($custom['primary'])) {
+            return CustomPalette::colors($custom);
         }
 
         $auto = self::auto($theme);

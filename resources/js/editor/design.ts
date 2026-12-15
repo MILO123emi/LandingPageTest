@@ -1,7 +1,7 @@
 // "Diseño" panel: colours, letters, cover gradient and cover light. It sits beside the page
 // (bottom sheet on phones) without a backdrop, so the owner sees every change on her own page.
 // Each tap saves to the draft; the server answers with the CSS tokens and the page repaints.
-import { isHex, makeReadable, readableMain } from './color';
+import { accentsRead, isHex, makeReadable, readableMain } from './color';
 import { readPalette } from './photo-colors';
 import { COVER_EVENT, request } from './saver';
 import type {
@@ -147,15 +147,55 @@ export function initDesign(
         }),
     );
 
-    const picker = el('input', {
-        type: 'color',
-        id: 'vx-manual',
-        class: 'vx-picker',
-        value: choice.manual ?? currentPrimary(),
+    // ---- Tu paleta: the owner's own palette, saved and listed with the others ----------
+    // Three pickers; backgrounds and text still come from the main colour on the server.
+    const PREVIEW = ['--primary', '--accent', '--accent-2'] as const;
+    let customButton = palettes.querySelector<HTMLButtonElement>(
+        '[data-value="custom"]',
+    );
+
+    const colorField = (
+        id: string,
+        label: string,
+        help: string,
+    ): { field: HTMLElement; input: HTMLInputElement } => {
+        const input = el('input', {
+            type: 'color',
+            id,
+            class: 'vx-picker',
+            'aria-describedby': `${id}-help`,
+        });
+        const field = el(
+            'div',
+            { class: 'vx-custom-color' },
+            el('label', { for: id, class: 'vx-label' }, label),
+            el('span', { class: 'vx-help', id: `${id}-help` }, help),
+            input,
+        );
+
+        return { field, input };
+    };
+
+    const main = colorField(
+        'vx-custom-primary',
+        'Principal',
+        'Botones y títulos.',
+    );
+    const accent = colorField('vx-custom-accent', 'Acento', 'Fondo del lema.');
+    const second = colorField(
+        'vx-custom-accent2',
+        'Segundo acento',
+        'Notas pequeñas.',
+    );
+    const name = el('input', {
+        type: 'text',
+        id: 'vx-custom-name',
+        maxlength: '24',
+        autocomplete: 'off',
     });
     const warn = el('p', {
         class: 'vx-warn',
-        id: 'vx-manual-warn',
+        id: 'vx-custom-warn',
         role: 'status',
         hidden: true,
     });
@@ -164,51 +204,192 @@ export function initDesign(
         { class: 'vx-btn', type: 'button', hidden: true },
         'Ajustar automáticamente',
     );
-    const manual = el(
+    const saveCustom = el(
+        'button',
+        { class: 'vx-btn vx-btn-primary', type: 'button' },
+        'Guardar paleta',
+    );
+    const cancelCustom = el(
+        'button',
+        { class: 'vx-btn', type: 'button' },
+        'Cancelar',
+    );
+    const form = el(
         'div',
-        { class: 'vx-manual', 'data-key': 'palette', 'data-value': 'manual' },
+        { class: 'vx-manual vx-custom', id: 'vx-custom-form', hidden: true },
+        main.field,
+        accent.field,
+        second.field,
         el(
-            'label',
-            { for: 'vx-manual', class: 'vx-label' },
-            'O elegí tu color principal',
+            'div',
+            { class: 'vx-field' },
+            el(
+                'label',
+                { for: 'vx-custom-name', class: 'vx-label' },
+                'Nombre de tu paleta',
+            ),
+            name,
         ),
-        picker,
         warn,
         fix,
+        el('div', { class: 'vx-custom-actions' }, cancelCustom, saveCustom),
     );
+    const toggle = el('button', {
+        class: 'vx-btn vx-btn-block',
+        type: 'button',
+        'aria-expanded': 'false',
+        'aria-controls': 'vx-custom-form',
+    });
+    const custom = el('div', { class: 'vx-custom-wrap' }, toggle, form);
 
-    const checkPicker = (hex: string): boolean => {
-        const ok = readableMain(hex);
-        warn.textContent = ok ? '' : HARD_TO_READ;
-        warn.hidden = ok;
-        fix.hidden = ok;
-
-        if (ok) {
-            picker.removeAttribute('aria-describedby');
-        } else {
-            picker.setAttribute('aria-describedby', 'vx-manual-warn');
-        }
-
-        return ok;
+    const labelToggle = (): void => {
+        toggle.textContent = choice.custom
+            ? 'Editar tu paleta'
+            : '＋ Crear tu paleta';
     };
 
-    // While dragging, only the main colour moves; the rest is derived on the server.
-    picker.addEventListener('input', () => {
-        if (checkPicker(picker.value)) {
-            root.style.setProperty('--primary', picker.value);
+    const fillForm = (): void => {
+        const saved = choice.custom;
+        main.input.value = (saved?.primary ?? token('--primary')).toLowerCase();
+        accent.input.value = (saved?.accent ?? token('--accent')).toLowerCase();
+        second.input.value = (
+            saved?.accent_2 ?? token('--accent-2')
+        ).toLowerCase();
+        name.value = saved?.name ?? 'Mi paleta';
+    };
+
+    /** Live notice; returns false when the main colour cannot be saved. */
+    const checkCustom = (): boolean => {
+        const mainOk = readableMain(main.input.value);
+        const message = !mainOk
+            ? HARD_TO_READ
+            : accentsRead(
+                    main.input.value,
+                    accent.input.value,
+                    second.input.value,
+                )
+              ? ''
+              : 'Con estos colores el lema se leería poco. Al guardar ajustamos un poco los acentos para que se lea bien.';
+        warn.textContent = message;
+        warn.hidden = message === '';
+        fix.hidden = mainOk;
+        saveCustom.disabled = !mainOk;
+
+        return mainOk;
+    };
+
+    const previewCustom = (): void => {
+        checkCustom();
+        root.style.setProperty('--primary', main.input.value);
+        root.style.setProperty('--accent', accent.input.value);
+        root.style.setProperty('--accent-2', second.input.value);
+    };
+
+    /** Puts back the colours the server last painted. */
+    const unpreview = (): void => {
+        PREVIEW.forEach((prop) => {
+            if (applied[prop]) {
+                root.style.setProperty(prop, applied[prop]);
+            } else {
+                root.style.removeProperty(prop);
+            }
+        });
+    };
+
+    const showForm = (on: boolean): void => {
+        form.hidden = !on;
+        toggle.setAttribute('aria-expanded', String(on));
+
+        if (on) {
+            fillForm();
+            checkCustom();
+            main.input.focus();
         }
-    });
-    picker.addEventListener('change', () => {
-        if (isHex(picker.value) && checkPicker(picker.value)) {
-            choose({ palette: 'manual', manual: picker.value.toUpperCase() });
-        }
-    });
+    };
+
+    toggle.addEventListener('click', () => showForm(form.hidden));
+    [main.input, accent.input, second.input].forEach((input) =>
+        input.addEventListener('input', previewCustom),
+    );
     fix.addEventListener('click', () => {
-        picker.value = makeReadable(picker.value).toLowerCase();
-        checkPicker(picker.value);
-        choose({ palette: 'manual', manual: picker.value.toUpperCase() });
-        picker.focus();
+        main.input.value = makeReadable(main.input.value).toLowerCase();
+        previewCustom();
+        main.input.focus();
     });
+    cancelCustom.addEventListener('click', () => {
+        unpreview();
+        showForm(false);
+        toggle.focus();
+    });
+    saveCustom.addEventListener('click', () => {
+        if (!checkCustom()) {
+            return;
+        }
+
+        choose({
+            palette: 'custom',
+            custom: {
+                name: name.value.trim() || 'Mi paleta',
+                primary: main.input.value.toUpperCase(),
+                accent: accent.input.value.toUpperCase(),
+                accent_2: second.input.value.toUpperCase(),
+            },
+        });
+        showForm(false);
+        // Keeps the panel where it was instead of jumping when the form closes.
+        toggle.focus();
+    });
+
+    /** After a save: the "Tu paleta" choice shows the stored name and colours. */
+    const syncCustom = (
+        sent: Changes,
+        tokens: Record<string, string>,
+    ): void => {
+        const saved = choice.custom;
+        labelToggle();
+
+        if (!saved) {
+            return;
+        }
+
+        const swatch = [
+            saved.primary,
+            saved.accent,
+            tokens['--surface'] ?? '#FFFFFF',
+            tokens['--ink'] ?? '#000000',
+        ];
+
+        if (!customButton) {
+            const dots = el('span', {
+                class: 'vx-swatch',
+                'aria-hidden': 'true',
+            });
+            customButton = choiceButton('palette', 'custom', saved.name, dots);
+            palettes.append(customButton);
+        }
+
+        customButton.querySelector('.vx-choice-label')!.textContent =
+            saved.name;
+
+        // Only repaint the dots when the tokens are this palette's.
+        if (choice.palette === 'custom') {
+            paintSwatch(customButton.querySelector('.vx-swatch')!, swatch);
+        }
+
+        const picked = sent.custom;
+
+        if (
+            picked &&
+            (picked.accent !== saved.accent ||
+                picked.accent_2 !== saved.accent_2)
+        ) {
+            toast(
+                'Ajustamos un poco los acentos para que el lema se lea bien.',
+            );
+        }
+    };
+
+    labelToggle();
 
     // ---- Letters, gradient, light ----------------------------------------------
     const fonts = el(
@@ -269,7 +450,7 @@ export function initDesign(
             'Colores',
             'Los botones, los títulos y los fondos toman estos colores.',
             palettes,
-            manual,
+            custom,
         ),
         group(
             'fonts',
@@ -400,15 +581,12 @@ export function initDesign(
 
             paint(data.tokens);
             choice = data.choice;
+            syncCustom(changes, data.tokens);
             hooks.state(data.state);
         } catch (error) {
             choice = before;
-            // Undo a colour the picker painted while dragging.
-            if (applied['--primary']) {
-                root.style.setProperty('--primary', applied['--primary']);
-            } else {
-                root.style.removeProperty('--primary');
-            }
+            // Undo the colours the pickers painted while dragging.
+            unpreview();
             toast((error as Error).message);
         } finally {
             panel.removeAttribute('aria-busy');
@@ -508,12 +686,11 @@ export function initDesign(
         }
     }
 
-    function currentPrimary(): string {
-        const value = getComputedStyle(root)
-            .getPropertyValue('--primary')
-            .trim();
+    /** A colour the page paints now, as #RRGGBB, for the pickers to start from. */
+    function token(name: string): string {
+        const value = getComputedStyle(root).getPropertyValue(name).trim();
 
-        return isHex(value) ? value.toLowerCase() : '#1f2328';
+        return isHex(value) ? value.toUpperCase() : '#1F2328';
     }
 
     return {

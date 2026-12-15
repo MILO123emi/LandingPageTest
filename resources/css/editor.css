@@ -831,9 +831,13 @@ body.vx-preview {
     border: 3px solid #fff;
     border-radius: 50%;
     background: color-mix(in srgb, var(--vx) 55%, transparent);
-    box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3);
+    box-shadow:
+        0 0 0 1.5px rgb(0 0 0 / 0.45),
+        0 2px 8px rgb(0 0 0 / 0.3);
     transform: translate(-50%, -50%);
-    transition: left 0.18s var(--vx-ease), top 0.18s var(--vx-ease);
+    transition:
+        left 0.18s var(--vx-ease),
+        top 0.18s var(--vx-ease);
     pointer-events: none;
 }
 
@@ -1622,6 +1626,51 @@ body.vx-preview {
 .vx-label {
     font-size: 0.9rem;
     font-weight: 600;
+}
+
+/* "Tu paleta": three pickers side by side, the name and the actions under them. */
+.vx-custom-wrap {
+    display: grid;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.vx-custom {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 0;
+}
+
+.vx-custom[hidden] {
+    display: none;
+}
+
+.vx-custom > :not(.vx-custom-color) {
+    grid-column: 1 / -1;
+}
+
+/* Pickers line up at the bottom even when a label wraps. */
+.vx-custom-color {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 4px;
+}
+
+.vx-custom-color .vx-help {
+    margin: 0;
+    font-size: 0.8rem;
+}
+
+.vx-custom-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+@media (max-width: 360px) {
+    .vx-custom {
+        grid-template-columns: 1fr;
+    }
 }
 
 .vx-picker {

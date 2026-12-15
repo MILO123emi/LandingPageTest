@@ -1,8 +1,17 @@
 export type DraftState = { count: number; changes: string[] };
 
+/** The owner's own palette; the server stores it with readable accents. */
+export type CustomPalette = {
+    name: string;
+    primary: string;
+    accent: string;
+    accent_2: string;
+};
+
 export type DesignChoice = {
     palette: string;
     manual: string | null;
+    custom: CustomPalette | null;
     font: string;
     gradient: string;
     hero_light: string;

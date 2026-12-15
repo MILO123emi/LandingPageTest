@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { contrast, isHex, makeReadable, readableMain } from './color';
+import {
+    accentsRead,
+    contrast,
+    isHex,
+    makeReadable,
+    readableMain,
+} from './color';
 
 describe('colour checks of the design panel', () => {
     it('measures contrast like WCAG', () => {
@@ -24,5 +30,10 @@ describe('colour checks of the design panel', () => {
         expect(readableMain(fixed)).toBe(true);
         expect(fixed).not.toBe('#000000');
         expect(makeReadable('#7a1f5c')).toBe('#7A1F5C');
+    });
+
+    it('warns when the slogan would read poorly on the accent', () => {
+        expect(accentsRead('#D70512', '#FFD400', '#1E3F94')).toBe(true);
+        expect(accentsRead('#D70512', '#D4AF37', '#1E3F94')).toBe(false);
     });
 });

@@ -34,6 +34,26 @@ export function readableMain(hex: string): boolean {
     return contrast(hex, '#FFFFFF') >= MIN_TEXT;
 }
 
+/** The slogan is very large text, so it needs less contrast than body text. */
+export const MIN_LARGE_TEXT = 3;
+
+/**
+ * Whether the slogan band reads as picked: the main colour on the accent, and the second
+ * accent on the accent and on the page. The server lightens or darkens the accents when not
+ * (App\Support\Theme\CustomPalette), so this only drives the live notice.
+ */
+export function accentsRead(
+    primary: string,
+    accent: string,
+    accent2: string,
+): boolean {
+    return (
+        contrast(primary, accent) >= MIN_LARGE_TEXT &&
+        contrast(accent2, accent) >= MIN_TEXT &&
+        contrast(accent2, '#FFFFFF') >= MIN_TEXT
+    );
+}
+
 /** Darkens a colour in small steps, keeping its hue, until white text reads on it. */
 export function makeReadable(hex: string): string {
     let rgb = channels(hex);

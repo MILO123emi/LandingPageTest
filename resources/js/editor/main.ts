@@ -254,12 +254,19 @@ function start(config: EditorConfig): void {
             saver.queue(key, value);
         };
 
+        // The template leaves spaces around the text; they would show while editing
+        // and make every focus rewrite the field.
+        trimEdges(field);
+
         field.addEventListener('focus', () => {
             const raw = saver.current(key);
 
             // Show the stored text (without the [PENDIENTE] styling) while editing.
-            if (raw !== '') {
+            // Rewriting the field drops the caret the click placed, so only do it when
+            // the text really differs, and then put the caret at the end.
+            if (raw !== '' && field.textContent !== raw) {
                 field.textContent = raw;
+                caretToEnd(field);
             }
 
             startText = field.innerText;
@@ -389,6 +396,38 @@ function start(config: EditorConfig): void {
     }
 
     // The phone keyboard must not cover the text being edited.
+    function trimEdges(field: HTMLElement): void {
+        const first = field.firstChild;
+        const last = field.lastChild;
+
+        if (first?.nodeType === Node.TEXT_NODE) {
+            first.textContent = (first.textContent ?? '').trimStart();
+        }
+
+        if (last?.nodeType === Node.TEXT_NODE) {
+            last.textContent = (last.textContent ?? '').trimEnd();
+        }
+
+        // An empty field must match :empty so its "✎ label" hint shows.
+        if (field.textContent === '' && !field.querySelector('br')) {
+            field.replaceChildren();
+        }
+    }
+
+    function caretToEnd(field: HTMLElement): void {
+        const selection = window.getSelection();
+
+        if (!selection) {
+            return;
+        }
+
+        const range = document.createRange();
+        range.selectNodeContents(field);
+        range.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+
     function keepVisible(field: HTMLElement): void {
         const center = (): void =>
             field.scrollIntoView({

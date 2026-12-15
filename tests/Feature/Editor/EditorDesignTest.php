@@ -1,9 +1,11 @@
 <?php
 
+use App\Actions\Sites\PublishSite;
 use App\Enums\SectionType;
 use App\Models\Section;
 use App\Models\Site;
 use App\Models\User;
+use App\Support\Theme\Color;
 use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
@@ -107,3 +109,77 @@ test('publishing and discarding carry the design', function () {
     $this->actingAs($this->owner)->postJson(route('admin.editor.discard', $this->site))->assertOk();
     expect($this->site->fresh())->theme->palette->toBe('sand')->draft_theme->toBeNull();
 });
+
+// ---- Paleta propia -------------------------------------------------------------
+
+function customPalette(array $overrides = []): array
+{
+    return ['name' => 'Oro y rojo', 'primary' => '#D70512', 'accent' => '#FFD400', 'accent_2' => '#1E3F94', ...$overrides];
+}
+
+test('a custom palette is saved, selected and painted', function () {
+    designer(['palette' => 'custom', 'custom' => customPalette()])
+        ->assertOk()
+        ->assertJsonPath('tokens.--primary', '#D70512')
+        ->assertJsonPath('tokens.--accent', '#FFD400')
+        ->assertJsonPath('tokens.--accent-2', '#1E3F94')
+        ->assertJsonPath('choice.palette', 'custom')
+        ->assertJsonPath('choice.custom.name', 'Oro y rojo');
+
+    expect($this->site->fresh()->draft_theme['custom'])->toBe(customPalette());
+
+    $this->actingAs($this->owner)->get('/demo-diseno?edit=1')->assertSee('"key":"custom","label":"Oro y rojo"', false);
+});
+
+test('a dark accent is lightened until the slogan reads', function () {
+    $response = designer(['palette' => 'custom', 'custom' => customPalette(['accent' => '#D4AF37'])])->assertOk();
+
+    $accent = $response->json('tokens.--accent');
+    expect($accent)->not->toBe('#D4AF37')
+        ->and(Color::contrast('#D70512', $accent))->toBeGreaterThanOrEqual(3.0)
+        ->and(Color::contrast($response->json('tokens.--ink'), $accent))->toBeGreaterThanOrEqual(4.5)
+        ->and(Color::contrast($response->json('tokens.--accent-2'), $accent))->toBeGreaterThanOrEqual(4.5)
+        ->and($response->json('choice.custom.accent'))->toBe($accent);
+});
+
+test('the custom palette stays saved when another palette is chosen', function () {
+    designer(['palette' => 'custom', 'custom' => customPalette()])->assertOk();
+    designer(['palette' => 'ocean'])->assertOk()->assertJsonPath('choice.custom.name', 'Oro y rojo');
+
+    expect($this->site->fresh()->draft_theme['custom']['name'])->toBe('Oro y rojo');
+
+    designer(['palette' => 'custom'])->assertOk()->assertJsonPath('tokens.--primary', '#D70512');
+});
+
+test('the custom palette is published with the rest of the design', function () {
+    designer(['palette' => 'custom', 'custom' => customPalette()])->assertOk();
+    PublishSite::handle($this->site->fresh(), $this->owner);
+
+    expect($this->site->fresh()->theme['custom']['name'])->toBe('Oro y rojo');
+    $this->get('/demo-diseno')->assertSee('--primary: #D70512', false);
+});
+
+test('choosing the custom palette without one saved fails', function () {
+    designer(['palette' => 'custom'])->assertUnprocessable()->assertJsonValidationErrors(['palette']);
+});
+
+test('a custom main colour that makes the text hard to read is refused', function () {
+    designer(['palette' => 'custom', 'custom' => customPalette(['primary' => '#F5D90A'])])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['custom.primary' => 'difícil de leer']);
+});
+
+test('the palette name is kept as plain text', function () {
+    designer(['palette' => 'custom', 'custom' => customPalette(['name' => '<b>Mía</b>'])])->assertOk();
+
+    $this->actingAs($this->owner)->get('/demo-diseno?edit=1')->assertDontSee('"label":"<b>', false);
+});
+
+test('a custom palette only takes plain colours and a short name', function (array $custom) {
+    designer(['palette' => 'custom', 'custom' => customPalette($custom)])->assertUnprocessable();
+})->with([
+    'long name' => [['name' => str_repeat('a', 25)]],
+    'empty name' => [['name' => '']],
+    'css word' => [['accent' => 'red']],
+    'css injection' => [['accent_2' => '#000; background:url(x)']],
+]);

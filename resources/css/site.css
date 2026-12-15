@@ -99,7 +99,7 @@ body:has(.hero-split) .site-header .brand, body:has(.hero-split) .site-header .n
 .slogan { background: var(--accent); color: var(--ink); overflow: hidden; }
 .slogan .wrap { padding-block: clamp(40px, 7vw, 80px); display: grid; gap: 16px; }
 .slogan strong { font: 900 clamp(2.6rem, 9.5vw, 8rem)/.92 var(--font-head); letter-spacing: -0.055em; color: var(--primary); }
-.slogan span { font-weight: 600; color: var(--accent-2); font-size: 1.1rem; }
+.slogan .wrap > span { font-weight: 600; color: var(--accent-2); font-size: 1.1rem; }
 
 /* Sobre la tienda */
 .about { display: grid; gap: clamp(32px, 6vw, 80px); align-items: center; }
@@ -254,7 +254,7 @@ body:has(.hero-split) .site-header .brand, body:has(.hero-split) .site-header .n
 
 /* Opening hours */
 .hours { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.hours span { color: var(--ink); font-weight: 600; }
+.hours li > span:first-child { color: var(--ink); font-weight: 600; }
 
 /* Product state */
 .badge { justify-self: start; font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); }

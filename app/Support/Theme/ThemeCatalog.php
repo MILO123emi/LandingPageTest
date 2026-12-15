@@ -71,6 +71,9 @@ final class ThemeCatalog
 
     public const PALETTE_AUTO = 'auto';
 
+    /** The palette the owner built herself (CustomPalette), stored as `custom` in the theme. */
+    public const PALETTE_CUSTOM = 'custom';
+
     public const DEFAULT_PALETTE = 'charcoal';
 
     public const DEFAULT_HERO_LIGHT = 'normal';
